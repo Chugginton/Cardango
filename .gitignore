@@ -1,2 +1,8 @@
 node_modules/
 .ENV
+.env
+moderation_queue.json
+approved_cards_fallback.json
+trades.json
+trade_listings.json
+

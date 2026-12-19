@@ -1,31 +1,35 @@
 /**
  * routes/cards.js
- * Card catalog & image upload routes:
+ * Card catalog, upload submission, and deletion request routes:
  *   GET    /api/cards
+ *   GET    /api/cards/pending   (public list of pending status summaries, optional filter by email)
  *   POST   /api/upload-image
  *   POST   /api/upload-image-url
- *   POST   /api/cards
- *   DELETE /api/cards/:id
- *   POST   /api/cards/delete-by-title
+ *   POST   /api/cards           (submits card into Pending Approval Queue)
+ *   POST   /api/cards/:id/request-delete  (submits deletion request for Admin approval)
+ *   DELETE /api/cards/:id       (ADMIN ONLY)
+ *   POST   /api/cards/delete-by-title     (ADMIN ONLY)
  */
 
 const supabase = require('../lib/supabase');
 const { uploadBase64ToSupabase, downloadAndUploadUrlToSupabase } = require('../lib/storage');
 const { readBody, json } = require('../lib/middleware');
-const TradesService = require('../trades_service');
+const { getAdminFromRequest } = require('../lib/admin');
+const ModerationStore = require('../lib/moderation');
+const { deletePublishedCard } = require('../lib/card_publisher');
 
 const VALID_CATEGORIES = ['dev', 'pokemon', 'anime', 'cricket', 'football', 'supercars'];
 const MAX_PAYLOAD_SIZE = 10 * 1024 * 1024; // 10 MB
 
 async function handle(req, res, pathname, reqUrl) {
-  const PORT = process.env.PORT || 3000;
-
   // ── GET /api/cards ────────────────────────────────────────────────────────
   if (req.method === 'GET' && pathname === '/api/cards') {
-    const category  = reqUrl.searchParams.get('category');
-    const search    = (reqUrl.searchParams.get('search') || '').trim();
+    const category   = reqUrl.searchParams.get('category');
+    const search     = (reqUrl.searchParams.get('search') || '').trim().toLowerCase();
     const inCarousel = reqUrl.searchParams.get('carousel') === 'true';
 
+    let dbRows = [];
+    let supabaseNotice = null;
     try {
       let query = supabase.from('cards').select('*').order('id', { ascending: true });
       if (category && category !== 'all') query = query.eq('category', category);
@@ -34,9 +38,56 @@ async function handle(req, res, pathname, reqUrl) {
 
       const { data, error } = await query;
       if (error) throw error;
-      json(res, 200, data || []);
+      dbRows = Array.isArray(data) ? data : [];
     } catch (err) {
-      json(res, 500, { error: 'Supabase error: ' + err.message });
+      supabaseNotice = err.message;
+      console.warn('[Cards] Supabase fetch notice (using fallback cache):', err.message);
+    }
+
+    // Merge fallback approved cards (if any were approved while Supabase was unreachable)
+    const fallbackRows = ModerationStore.readFallbackCards().filter(c => {
+      if (category && category !== 'all' && c.category !== category) return false;
+      if (inCarousel && !c.is_in_carousel) return false;
+      if (search && !(c.title || '').toLowerCase().includes(search)) return false;
+      return true;
+    });
+
+    const seenTitles = new Set(dbRows.map(r => (r.title || '').toLowerCase().trim()));
+    const merged = [...dbRows];
+    for (const fc of fallbackRows) {
+      const key = (fc.title || '').toLowerCase().trim();
+      if (!seenTitles.has(key)) {
+        merged.push(fc);
+        seenTitles.add(key);
+      }
+    }
+
+    if (supabaseNotice) {
+      res.setHeader('X-Supabase-Notice', supabaseNotice.slice(0, 120));
+    }
+    json(res, 200, merged);
+    return true;
+  }
+
+  // ── GET /api/cards/pending (user-visible moderation status list) ──────────
+  if (req.method === 'GET' && pathname === '/api/cards/pending') {
+    try {
+      const all = await ModerationStore.listRequests(supabase);
+      const pending = all
+        .filter(r => r.status === 'pending')
+        .map(r => ({
+          id: r.id,
+          request_type: r.request_type,
+          status: r.status,
+          card_id: r.card_id,
+          card_title: r.card_title,
+          category: r.category,
+          requested_by_name: r.requested_by_name,
+          created_at: r.created_at
+        }));
+      json(res, 200, { success: true, pending });
+    } catch (err) {
+      json(res, 500, { error: err.message });
     }
     return true;
   }
@@ -67,9 +118,8 @@ async function handle(req, res, pathname, reqUrl) {
     return true;
   }
 
-  // ── POST /api/cards (create card) ─────────────────────────────────────────
+  // ── POST /api/cards (Submit card for Admin Approval) ──────────────────────
   if (req.method === 'POST' && pathname === '/api/cards') {
-    // Stream with size limit
     let body = '';
     await new Promise((resolve, reject) => {
       req.on('data', chunk => {
@@ -103,16 +153,16 @@ async function handle(req, res, pathname, reqUrl) {
         json(res, 400, { error: `Invalid category. Must be one of: ${VALID_CATEGORIES.join(', ')}` }); return true;
       }
 
-      const priceUsd = Number(cardData.price_usd);
-      if (Number.isNaN(priceUsd) || priceUsd < 0) {
-        json(res, 400, { error: 'Price (USD) must be a valid positive number' }); return true;
+      const priceInr = Number(cardData.price_usd);
+      if (Number.isNaN(priceInr) || priceInr < 0) {
+        json(res, 400, { error: 'Price (INR) must be a valid positive number' }); return true;
       }
 
       const calculatedEth = cardData.price_eth
         ? Number(cardData.price_eth)
-        : Number((priceUsd / (83 * 2800)).toFixed(6));
+        : Number((priceInr / (83 * 2800)).toFixed(6));
 
-      // Persist image to Supabase Storage
+      // Cache/upload image to Supabase Storage (or keep raw URL fallback)
       let finalImageUrl = cardData.image_url;
       try {
         if (finalImageUrl.startsWith('data:image/')) {
@@ -126,64 +176,106 @@ async function handle(req, res, pathname, reqUrl) {
         console.warn('Image storage error, using raw URL:', imgErr.message);
       }
 
-      const newCard = {
-        title:         String(cardData.title).trim(),
-        category:      rawCategory,
-        price_usd:     priceUsd,
-        price_eth:     Number.isNaN(calculatedEth) ? 0 : calculatedEth,
-        image_url:     finalImageUrl,
+      const pendingPayload = {
+        title: String(cardData.title).trim(),
+        category: rawCategory,
+        price_usd: priceInr,
+        price_eth: Number.isNaN(calculatedEth) ? 0 : calculatedEth,
+        image_url: finalImageUrl,
         is_in_carousel: cardData.is_in_carousel === true || cardData.is_in_carousel === 'true',
-        is_spotlight:   cardData.is_spotlight   === true || cardData.is_spotlight   === 'true',
-        description:   String(cardData.description || 'Authentic collectible slab.').trim()
+        is_spotlight: cardData.is_spotlight === true || cardData.is_spotlight === 'true' || cardData.ascii_cover === true || cardData.ascii_cover === 'true',
+        description: String(cardData.description || 'Authentic collectible slab.').trim(),
+        is_in_trade: cardData.is_in_trade === true || cardData.is_in_trade === 'true',
+        owner_id: cardData.owner_id || 'usr_collector',
+        owner_name: (cardData.owner_name || 'Verified Collector').trim(),
+        owner_email: (cardData.owner_email || 'collector@cardango.com').trim(),
+        owner_role: (cardData.owner_role || 'Vault Verified • Uploader').trim()
       };
 
-      // Deduplicate: check if title+category already exists
-      const { data: existing } = await supabase
-        .from('cards').select('*')
-        .ilike('title', newCard.title).eq('category', newCard.category).limit(1);
+      const request = await ModerationStore.createRequest({
+        supabase,
+        request_type: 'upload',
+        card_title: pendingPayload.title,
+        category: pendingPayload.category,
+        payload: pendingPayload,
+        requested_by_name: pendingPayload.owner_name,
+        requested_by_email: pendingPayload.owner_email
+      });
 
-      if (existing && existing.length > 0) {
-        const card = existing[0];
-        _maybeCreateTradeListing(card, cardData, priceUsd, req, PORT);
-        json(res, 200, { success: true, card, duplicatePrevented: true });
-        return true;
-      }
-
-      const { data, error } = await supabase.from('cards').insert([newCard]).select();
-      if (error) throw error;
-
-      const savedCard = (data && data[0]) ? data[0] : newCard;
-      _maybeCreateTradeListing(savedCard, cardData, priceUsd, req, PORT);
-      json(res, 201, { success: true, card: savedCard });
+      json(res, 202, {
+        success: true,
+        pendingApproval: true,
+        request,
+        message: 'Card submitted to moderation queue. It will go live once the Admin accepts it.'
+      });
     } catch (err) {
       console.error('POST /api/cards error:', err);
-      if (!res.headersSent) json(res, 500, { error: 'Failed to save card: ' + err.message });
+      if (!res.headersSent) json(res, 500, { error: 'Failed to submit card: ' + err.message });
     }
     return true;
   }
 
-  // ── DELETE /api/cards/:id ─────────────────────────────────────────────────
-  if (req.method === 'DELETE' && pathname.startsWith('/api/cards/')) {
-    const cardId = pathname.replace('/api/cards/', '').trim();
-    if (!cardId) return false;
+  // ── POST /api/cards/:id/request-delete (Submit Deletion Request) ──────────
+  const reqDelMatch = pathname.match(/^\/api\/cards\/([^/]+)\/request-delete$/);
+  if (req.method === 'POST' && reqDelMatch) {
+    const cardId = decodeURIComponent(reqDelMatch[1]).trim();
     try {
-      const { error } = await supabase.from('cards').delete().eq('id', cardId);
-      if (error) throw error;
-      json(res, 200, { success: true, deletedId: cardId });
+      const body = JSON.parse(await readBody(req) || '{}');
+      const request = await ModerationStore.createRequest({
+        supabase,
+        request_type: 'deletion',
+        card_id: /^\d+$/.test(cardId) ? Number(cardId) : null,
+        card_title: body.title || `Card #${cardId}`,
+        category: body.category || '',
+        payload: { cardId, title: body.title || '', category: body.category || '' },
+        reason: body.reason || 'Collector requested removal',
+        requested_by_name: body.requested_by_name || 'Collector',
+        requested_by_email: body.requested_by_email || ''
+      });
+      json(res, 202, {
+        success: true,
+        pendingDeletion: true,
+        request,
+        message: 'Deletion request sent to Admin. The card will only be deleted after Admin approval.'
+      });
     } catch (err) {
       json(res, 500, { error: err.message });
     }
     return true;
   }
 
-  // ── POST /api/cards/delete-by-title ───────────────────────────────────────
+  // ── DELETE /api/cards/:id (ADMIN ONLY) ────────────────────────────────────
+  if (req.method === 'DELETE' && pathname.startsWith('/api/cards/')) {
+    const admin = getAdminFromRequest(req);
+    if (!admin) {
+      json(res, 403, { error: 'Only Admin can delete cards. Please submit a deletion request for Admin approval.' });
+      return true;
+    }
+
+    const cardId = pathname.replace('/api/cards/', '').trim();
+    if (!cardId) return false;
+    try {
+      const result = await deletePublishedCard({ cardId });
+      json(res, 200, { success: true, deletedId: cardId, ...result });
+    } catch (err) {
+      json(res, 500, { error: err.message });
+    }
+    return true;
+  }
+
+  // ── POST /api/cards/delete-by-title (ADMIN ONLY) ──────────────────────────
   if (req.method === 'POST' && pathname === '/api/cards/delete-by-title') {
+    const admin = getAdminFromRequest(req);
+    if (!admin) {
+      json(res, 403, { error: 'Only Admin can delete cards. Please submit a deletion request for Admin approval.' });
+      return true;
+    }
+
     try {
       const { title } = JSON.parse(await readBody(req) || '{}');
       if (!title) { json(res, 400, { error: 'Title required' }); return true; }
-      const { data, error } = await supabase.from('cards').delete().ilike('title', title.trim()).select();
-      if (error) throw error;
-      json(res, 200, { success: true, deleted: data });
+      const result = await deletePublishedCard({ title: title.trim() });
+      json(res, 200, { success: true, title: title.trim(), ...result });
     } catch (err) {
       json(res, 500, { error: err.message });
     }
@@ -191,27 +283,6 @@ async function handle(req, res, pathname, reqUrl) {
   }
 
   return false; // not handled
-}
-
-/** Fire-and-forget trade listing creation when is_in_trade flag is set. */
-function _maybeCreateTradeListing(card, cardData, priceUsd, req, PORT) {
-  if (cardData.is_in_trade !== true && cardData.is_in_trade !== 'true') return;
-  const protocol = req.headers['x-forwarded-proto'] || 'http';
-  const host     = req.headers['host'] || `localhost:${PORT}`;
-  const baseUrl  = `${protocol}://${host}`;
-
-  const listing = TradesService.addTradeListing({
-    cardId:      card.id || Date.now(),
-    cardName:    card.title,
-    cardPrice:   priceUsd,  // already stored as INR
-    cardPriceEth: card.price_eth,
-    image:       card.image_url,
-    traderName:  (cardData.owner_name  || 'Verified Collector').trim(),
-    traderEmail: (cardData.owner_email || 'collector@cardango.com').trim(),
-    traderRole:  (cardData.owner_role  || 'Vault Verified • Uploader').trim()
-  });
-
-  TradesService.sendTradeListingEmail({ card: listing, userEmail: cardData.owner_email, baseUrl });
 }
 
 module.exports = { handle };

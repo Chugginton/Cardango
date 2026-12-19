@@ -132,6 +132,9 @@ async function getTransporter() {
     if (isGmail) {
       cachedTransporter = nodemailer.createTransport({
         service: 'gmail',
+        connectionTimeout: 6000,
+        greetingTimeout: 6000,
+        socketTimeout: 8000,
         auth: {
           user: user,
           pass: cleanPass
@@ -143,6 +146,9 @@ async function getTransporter() {
         host: process.env.SMTP_HOST || 'smtp.gmail.com',
         port: Number(process.env.SMTP_PORT || 587),
         secure: process.env.SMTP_SECURE === 'true',
+        connectionTimeout: 6000,
+        greetingTimeout: 6000,
+        socketTimeout: 8000,
         auth: {
           user: user,
           pass: cleanPass
@@ -475,6 +481,12 @@ const TradesService = {
     const tradeId = 'TRD-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).substring(2, 6).toUpperCase();
     const token = crypto.randomBytes(16).toString('hex');
 
+    const toSafeCardId = (val) => {
+      if (val === null || val === undefined || val === '') return null;
+      const n = Number(val);
+      return Number.isSafeInteger(n) ? n : null;
+    };
+
     const trade = {
       id: tradeId,
       proposer_id: payload.proposer_id || 'usr_proposer',
@@ -483,11 +495,11 @@ const TradesService = {
       owner_id: payload.owner_id || 'usr_owner',
       owner_name: (payload.owner_name || 'Vault Trader').trim(),
       owner_email: (payload.owner_email || '').trim().toLowerCase(),
-      target_card_id: payload.target_card_id || null,
+      target_card_id: toSafeCardId(payload.target_card_id),
       target_card_title: payload.target_card_title || 'Untitled Card',
       target_card_image: payload.target_card_image || '',
       target_card_price: Number(payload.target_card_price || 0),
-      offered_card_id: payload.offered_card_id || null,
+      offered_card_id: toSafeCardId(payload.offered_card_id),
       offered_card_title: payload.offered_card_title || 'Custom Offered Card',
       offered_card_image: payload.offered_card_image || '',
       offered_card_price: Number(payload.offered_card_price || 0),
@@ -590,23 +602,29 @@ const TradesService = {
    * List all trades (for an email or user)
    */
   async listTrades({ email, supabase }) {
-    let result = [];
+    const byId = new Map();
+    const cleanEmail = email ? email.trim().toLowerCase() : null;
+
+    // 1. Local store first
+    for (const t of readLocalTrades()) {
+      if (!cleanEmail || (t.owner_email || '').toLowerCase() === cleanEmail || (t.proposer_email || '').toLowerCase() === cleanEmail) {
+        byId.set(t.id, t);
+      }
+    }
+
+    // 2. Merge Supabase rows (authoritative if present)
     try {
       let query = supabase.from('trades').select('*').order('created_at', { ascending: false });
-      if (email) {
-        query = query.or(`owner_email.eq.${email.toLowerCase()},proposer_email.eq.${email.toLowerCase()}`);
+      if (cleanEmail) {
+        query = query.or(`owner_email.eq.${cleanEmail},proposer_email.eq.${cleanEmail}`);
       }
       const { data, error } = await query;
-      if (!error && data && data.length > 0) return data;
+      if (!error && Array.isArray(data)) {
+        data.forEach(row => byId.set(row.id, row));
+      }
     } catch (e) {}
 
-    // Fallback to local store
-    const localTrades = readLocalTrades();
-    if (email) {
-      const em = email.toLowerCase();
-      return localTrades.filter(t => t.owner_email === em || t.proposer_email === em);
-    }
-    return localTrades;
+    return Array.from(byId.values()).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
   },
 
   /**
@@ -746,6 +764,23 @@ const TradesService = {
       console.warn('Failed to write trade_listings.json:', e.message);
     }
     return filtered[0];
+  },
+
+  removeTradeListing(cardId, cardName) {
+    const listings = this.getRawTradeListings();
+    const cleanName = (cardName || '').toLowerCase().trim();
+    const next = listings.filter(l => {
+      if (cardId != null && String(l.cardId) === String(cardId)) return false;
+      if (cleanName && (l.cardName || '').toLowerCase().trim() === cleanName) return false;
+      return true;
+    });
+    if (next.length !== listings.length) {
+      try {
+        fs.writeFileSync(LOCAL_LISTINGS_FILE, JSON.stringify(next, null, 2), 'utf8');
+      } catch (e) {
+        console.warn('Failed to update trade_listings.json:', e.message);
+      }
+    }
   },
 
   getRawTradeListings() {

@@ -505,6 +505,7 @@ async function syncCardsWithBackend() {
             badgeColor: style.badgeColor,
             cardAccent: style.cardAccent,
             description: dbCard.description || 'Authentic collectible slab.',
+            isSpotlight: Boolean(dbCard.is_spotlight),
             isDatabaseCard: true
           };
           const cleanDbTitle = (formatted.title || '').toLowerCase().trim();
@@ -529,14 +530,44 @@ async function syncCardsWithBackend() {
 }
 
 // DOM Initialization
+window.IS_CARDANGO_ADMIN = false;
+
+function getAdminHeaders() {
+  try {
+    const token = localStorage.getItem('cardango_admin_token');
+    return token ? { 'X-Admin-Token': token } : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+async function refreshAdminStatus() {
+  try {
+    const res = await fetch(`${API_BASE}/api/admin/status`, { headers: getAdminHeaders() });
+    if (res.ok) {
+      const data = await res.json();
+      window.IS_CARDANGO_ADMIN = Boolean(data && data.isAdmin);
+      updateAuthUI();
+    }
+  } catch (e) {}
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   try {
-    const urlCat = new URLSearchParams(window.location.search).get('category');
+    const params = new URLSearchParams(window.location.search);
+    const urlCat = params.get('category');
+    const urlSearch = params.get('search');
     if (urlCat) {
       activeCategory = urlCat.toLowerCase().trim();
     }
+    if (urlSearch) {
+      searchQuery = urlSearch.trim();
+      const sInput = document.getElementById('cardSearchInput');
+      if (sInput) sInput.value = searchQuery;
+    }
   } catch (e) {}
   initCardangoAuth();
+  refreshAdminStatus();
   syncCardsWithBackend();
   updateCartBadge();
   updateCollectionBadge();
@@ -558,7 +589,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (document.getElementById('tradeStack') || document.getElementById('gbeaugoninTradeStack')) {
     renderGabrielBeaugoninTradeSlider();
+    loadLiveTradeWheelCards();
   }
+
+  checkTradeUrlParams();
+  updateMyTradesBadge();
 });
 
 // Trade Proposals derived from live catalog (prevents ReferenceError on trade.html)
@@ -578,7 +613,7 @@ async function loadLiveTradeWheelCards() {
   if (!stack) return;
 
   try {
-    const res = await fetch('/api/trades/listings');
+    const res = await fetch(`${API_BASE}/api/trades/listings`);
     if (res.ok) {
       const data = await res.json();
       if (Array.isArray(data.listings) && data.listings.length > 0) {
@@ -762,6 +797,89 @@ function highlightActiveNav() {
   });
 }
 
+const ASCII_FEATURED_IDS = new Set([2, 8, 13, 17, 22, 101]);
+const revealedAsciiCards = new Set();
+let justRevealedAsciiId = null;
+
+function hasAsciiCover(card) {
+  return Boolean(card && (card.isSpotlight || ASCII_FEATURED_IDS.has(card.id)));
+}
+
+function getAsciiPatternForCard(card) {
+  const cat = (card && card.category) || 'dev';
+  const patterns = {
+    pokemon: [
+      '  · : • ░ ▒ ▓ ▒ ░ • : ·  ',
+      '    • ░ ▒ ███████ ▒ ░ •   ',
+      '  · ░ ▒ ██░░░░░░░██ ▒ ░ · ',
+      '  : ▒ ██░░ ( ◉ ) ░░██ ▒ : ',
+      '  · ░ ▒ ██▓▓▓▓▓▓▓██ ▒ ░ · ',
+      '    • ░ ▒ ███████ ▒ ░ •   ',
+      '  · : • ░ ▒ ▓ ▒ ░ • : ·  '
+    ].join('\n'),
+    anime: [
+      '  ✦ · : • ░ ▒ ▓ ▒ ░ • : · ',
+      '   ┌───────────────────┐  ',
+      '   │  ▒ ▓ ░ ⛩ ░ ▓ ▒   │  ',
+      '   │  • • ◈ SHONEN ◈ •  │  ',
+      '   │  ░ ▒ ▓ MYTHIC ▓ ▒  │  ',
+      '   └───────────────────┘  ',
+      '  · : • ░ ▒ ▓ ▒ ░ • : · ✦'
+    ].join('\n'),
+    supercars: [
+      '  · : • ░ ▒ ▓ ▒ ░ • : ·  ',
+      '     ╭─────────────╮     ',
+      '   · ╱ ▓ ▓ ▓ ▓ ▓ ▓ ╲ ·   ',
+      '  • ( ◎ )═══════( ◎ ) •  ',
+      '   ░ ╰── GT3 // RS ──╯ ░  ',
+      '     · : • ▒ ▓ ▒ • : ·    ',
+      '  · : • ░ ▒ ▓ ▒ ░ • : ·  '
+    ].join('\n'),
+    football: [
+      '  · : • ░ ▒ ▓ ▒ ░ • : ·  ',
+      '     • ░ ╭─────╮ ░ •     ',
+      '   · ▒ │ ⚽ ◈ ⚽ │ ▒ ·   ',
+      '   : ▓ │ MATCH │ ▓ :   ',
+      '   · ▒ │  #10  │ ▒ ·   ',
+      '     • ░ ╰─────╯ ░ •     ',
+      '  · : • ░ ▒ ▓ ▒ ░ • : ·  '
+    ].join('\n'),
+    cricket: [
+      '  · : • ░ ▒ ▓ ▒ ░ • : ·  ',
+      '      · ░  │ │ │  ░ ·     ',
+      '    • ▒ ┌──┴─┴─┴──┐ ▒ •   ',
+      '    : ▓ │ CENTURY │ ▓ :   ',
+      '    • ▒ │  RELIC  │ ▒ •   ',
+      '      · ░ └───────┘ ░ ·   ',
+      '  · : • ░ ▒ ▓ ▒ ░ • : ·  '
+    ].join('\n'),
+    dev: [
+      '  · : • ░ ▒ ▓ ▒ ░ • : ·  ',
+      '   ╔═══════════════════╗  ',
+      '   ║ 0101 • ░▒▓▒░ • 10 ║  ',
+      '   ║ < VAULT_KERNEL /> ║  ',
+      '   ║ 1100 • ░▒▓▒░ • 01 ║  ',
+      '   ╚═══════════════════╝  ',
+      '  · : • ░ ▒ ▓ ▒ ░ • : ·  '
+    ].join('\n')
+  };
+  return patterns[cat] || patterns.dev;
+}
+
+function revealAsciiCard(cardId, e) {
+  if (e) e.stopPropagation();
+  revealedAsciiCards.add(cardId);
+  justRevealedAsciiId = cardId;
+  renderMarketplaceGrid();
+  setTimeout(() => { justRevealedAsciiId = null; }, 450);
+}
+
+function veilAsciiCard(cardId, e) {
+  if (e) e.stopPropagation();
+  revealedAsciiCards.delete(cardId);
+  renderMarketplaceGrid();
+}
+
 // Render Pure Card Slabs Grid
 function renderMarketplaceGrid() {
   const container = document.getElementById('marketplaceGrid');
@@ -835,9 +953,51 @@ function renderMarketplaceGrid() {
     const saved = isCardSaved(card.id);
     const cardPrice = Number(card.price) || 0;
     const ethPrice = card.priceEth ? Number(card.priceEth).toFixed(2) : null;
+    const isAsciiSpecial = hasAsciiCover(card);
+    const isRevealed = revealedAsciiCards.has(card.id);
 
+    if (isAsciiSpecial && !isRevealed) {
+      const asciiArt = getAsciiPatternForCard(card);
+      return `
+      <div class="col-span-1 relative group flex flex-col">
+        <div onclick="revealAsciiCard(${card.id}, event)" class="ascii-vault-card" data-ascii-card="${card.id}" title="Click to reveal this card">
+          <div class="ascii-vault-scanbar"></div>
+          <div class="flex items-center justify-between text-[9px] font-bold tracking-widest text-cyan-300/90 border-b border-cyan-500/30 pb-1.5 z-10">
+            <span>◈ VAULT // #${String(card.id).padStart(3, '0')}</span>
+            <span class="px-1.5 py-0.2 rounded bg-cyan-500/20 border border-cyan-400/40 text-cyan-200">${(card.category || 'CARD').toUpperCase()}</span>
+          </div>
+
+          <pre class="ascii-vault-art my-auto z-10">${asciiArt}</pre>
+
+          <div class="z-10 space-y-1.5 border-t border-cyan-500/30 pt-2">
+            <div class="flex items-center justify-between text-[10px] font-bold text-emerald-300">
+              <span>• • • SEALED • • •</span>
+              <span>${formatINR(cardPrice)}</span>
+            </div>
+            <div class="w-full py-1.5 px-2 rounded-lg bg-cyan-500/20 group-hover:bg-cyan-400 group-hover:text-slate-950 border border-cyan-400/60 text-center text-[10px] font-black tracking-wider uppercase transition-all">
+              👁 SEE THIS CARD
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-2.5 px-1 flex items-center justify-between gap-1">
+          <div class="truncate pr-1">
+            <h4 class="text-xs font-extrabold text-slate-800 truncate">◈ Classified Slab #${card.id}</h4>
+          </div>
+          <div class="text-right flex-shrink-0">
+            <span class="text-xs font-black text-sky-600">${formatINR(cardPrice)}</span>
+          </div>
+        </div>
+      </div>`;
+    }
+
+    const justRevealed = justRevealedAsciiId === card.id;
     return `
-    <div class="holo-card-container col-span-1 relative group flex flex-col">
+    <div class="holo-card-container col-span-1 relative group flex flex-col ${justRevealed ? 'ascii-revealed-anim' : ''}">
+      ${isAsciiSpecial ? `
+      <button onclick="veilAsciiCard(${card.id}, event)" class="absolute top-2 left-2 z-20 px-2 py-0.5 rounded-full bg-slate-950/85 hover:bg-slate-900 text-cyan-300 text-[9px] font-mono font-bold border border-cyan-400/50 shadow-sm" title="Hide behind ASCII pattern">
+        ░ ASCII
+      </button>` : ''}
       <div onclick="openCardInspectModal(${card.id})" class="holo-card pure-card-slab group" data-card-id="${card.id}">
         <div class="holo-card-glare"></div>
         <img src="${normalizeCardImage(card.image)}" alt="${card.title}" class="w-full h-full object-cover" referrerpolicy="no-referrer" onerror="this.onerror=null; this.src='uploads/card_1791720108934_dbyhqy.jpg';" />
@@ -945,14 +1105,24 @@ function openCardInspectModal(cardId) {
           </div>
 
           ${(() => {
-            const isCustomCard = card.isDatabaseCard || card.id > 22 || card.id === 1;
-            if (!isCustomCard) return '';
             const safeTitle = (card.title || '').replace(/'/g, "\\'");
+            const safeCat = (card.category || '').replace(/'/g, "\\'");
+            if (window.IS_CARDANGO_ADMIN) {
+              return `
+                <div class="pt-2 flex items-center justify-between gap-2">
+                  <a href="admin.html" class="text-[11px] font-bold text-sky-600 hover:underline">🛡️ Admin Console</a>
+                  <button type="button" onclick="deleteCustomCard(${card.id}, '${safeTitle}')" class="px-3 py-1.5 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition-all flex items-center gap-1.5 shadow-sm">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                    <span>Admin Delete Card</span>
+                  </button>
+                </div>
+              `;
+            }
             return `
               <div class="pt-2 flex justify-end">
-                <button type="button" onclick="deleteCustomCard(${card.id}, '${safeTitle}')" class="px-3 py-1.5 text-xs font-bold text-rose-600 hover:text-white hover:bg-rose-600 border border-rose-200 rounded-xl transition-all flex items-center gap-1.5">
-                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                  <span>Delete Custom Card</span>
+                <button type="button" onclick="requestCardDeletion(${card.id}, '${safeTitle}', '${safeCat}')" class="px-3 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50 border border-rose-200 rounded-xl transition-all flex items-center gap-1.5">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                  <span>Request Deletion (Needs Admin)</span>
                 </button>
               </div>
             `;
@@ -977,48 +1147,73 @@ function closeCardInspectModal() {
   if (modal) modal.remove();
 }
 
+async function requestCardDeletion(cardId, cardTitle, category) {
+  const reason = prompt(`Why should "${cardTitle}" be removed? (Admin approval required)`, 'Duplicate or outdated listing');
+  if (reason === null) return;
+  const user = getAuthUser();
+  try {
+    const res = await fetch(`${API_BASE}/api/cards/${encodeURIComponent(cardId)}/request-delete`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: cardTitle,
+        category: category || '',
+        reason: reason.trim() || 'Collector requested removal',
+        requested_by_name: user ? user.name : 'Collector',
+        requested_by_email: user ? user.email : ''
+      })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) throw new Error(data.error || 'Could not submit deletion request');
+    closeCardInspectModal();
+    showToast(`Deletion request sent for "${cardTitle}". Only Admin can approve removal. 🛡️`);
+  } catch (err) {
+    showToast('Error: ' + err.message);
+  }
+}
+
 async function deleteCustomCard(cardId, cardTitle) {
-  if (!confirm(`Are you sure you want to delete "${cardTitle || 'this card'}" from your catalog?`)) {
+  if (!window.IS_CARDANGO_ADMIN) {
+    showToast('Only the Admin laptop can delete cards directly. Submit a deletion request instead.');
     return;
   }
-  const cleanTitle = (cardTitle || '').toLowerCase().trim();
-  
-  // 1. Clear any legacy local storage card cache
-  try {
-    localStorage.removeItem('cardango_uploaded_cards');
-  } catch (e) {}
-
-  // 2. Remove from CARDS_DATA
-  const idx = CARDS_DATA.findIndex(c => 
-    c.id === cardId || (c.title && c.title.toLowerCase().trim() === cleanTitle)
-  );
-  if (idx !== -1) {
-    CARDS_DATA.splice(idx, 1);
+  if (!confirm(`Admin Delete: permanently remove "${cardTitle || 'this card'}" from catalog?`)) {
+    return;
   }
 
-  // 3. Remove from cart & collection if present
+  try {
+    const res = await fetch(`${API_BASE}/api/cards/${encodeURIComponent(cardId)}`, {
+      method: 'DELETE',
+      headers: getAdminHeaders()
+    });
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData.error || 'Admin delete failed');
+    }
+    await fetch(`${API_BASE}/api/cards/delete-by-title`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAdminHeaders() },
+      body: JSON.stringify({ title: cardTitle })
+    }).catch(() => {});
+  } catch (e) {
+    showToast('Delete error: ' + e.message);
+    return;
+  }
+
+  const cleanTitle = (cardTitle || '').toLowerCase().trim();
+  const idx = CARDS_DATA.findIndex(c => c.id === cardId || (c.title && c.title.toLowerCase().trim() === cleanTitle));
+  if (idx !== -1) CARDS_DATA.splice(idx, 1);
+
   cart = cart.filter(item => item.id !== cardId);
-  try { localStorage.setItem('cardango_cart', JSON.stringify(cart)); } catch (e) {}
-  myCollection = myCollection.filter(id => id !== cardId);
-  try { localStorage.setItem('cardango_saved_cards', JSON.stringify(myCollection)); } catch (e) {}
+  try { localStorage.setItem(getCartStorageKey(), JSON.stringify(cart)); } catch (e) {}
+  myCollection = myCollection.filter(c => c.id !== cardId);
+  try { localStorage.setItem(getCollectionStorageKey(), JSON.stringify(myCollection)); } catch (e) {}
   updateCartBadge();
   updateCollectionBadge();
 
-  // 4. Delete directly from Supabase Database via API
-  try {
-    fetch(`${API_BASE}/api/cards/${cardId}`, { method: 'DELETE' });
-    fetch(`${API_BASE}/api/cards/delete-by-title`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title: cardTitle })
-    });
-  } catch (e) {}
-
   closeCardInspectModal();
-  if (document.getElementById('marketplaceGrid')) {
-    renderMarketplaceGrid();
-  }
-  showToast(`Deleted "${cardTitle}" from catalog`);
+  if (document.getElementById('marketplaceGrid')) renderMarketplaceGrid();
+  showToast(`Admin deleted "${cardTitle}" from catalog.`);
 }
 
 // Card Detail Loader Page
@@ -1410,29 +1605,101 @@ function checkoutCart() {
   closeCartDrawer();
 }
 
-// Trade Modal Logic
+let activeTargetTradeCard = null;
+
+function ensureTradeProposalModalExists() {
+  if (document.getElementById('tradeProposalModal')) return;
+  const html = `
+    <div id="tradeProposalModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm items-center justify-center p-3 sm:p-4 overflow-y-auto">
+      <div class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 space-y-4 shadow-2xl border border-sky-100 my-auto max-h-[92vh] overflow-y-auto">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+          <div class="flex items-center gap-2">
+            <span class="p-2 bg-sky-100 text-sky-700 rounded-xl">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+            </span>
+            <div>
+              <h3 class="font-black text-base sm:text-lg text-slate-900">Propose Escrow Swap</h3>
+              <p class="text-[11px] font-semibold text-slate-500">Peer-to-peer authenticated swap with email alerts</p>
+            </div>
+          </div>
+          <button onclick="closeTradeProposalModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-700 flex items-center justify-center font-bold">✕</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 p-3 bg-slate-50 rounded-2xl border border-slate-100">
+          <div class="text-center p-2.5 bg-white rounded-xl border border-slate-100 shadow-sm flex flex-col justify-between">
+            <span class="text-[9px] font-black uppercase tracking-wider text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full inline-block mb-1.5 self-center">You Receive</span>
+            <img id="modalTargetImg" src="" alt="Target Card" class="w-full h-24 sm:h-28 object-contain rounded-lg mb-1.5 bg-slate-50" />
+            <div id="modalTargetTitle" class="text-xs font-bold text-slate-900 truncate"></div>
+            <div id="modalTargetPrice" class="text-xs font-black text-sky-600"></div>
+            <div class="text-[10px] text-slate-500 font-medium truncate mt-1">Owner: <span id="modalTargetOwner" class="text-slate-800 font-bold"></span></div>
+          </div>
+          <div class="text-center p-2.5 bg-white rounded-xl border border-sky-100 shadow-sm flex flex-col justify-between">
+            <span class="text-[9px] font-black uppercase tracking-wider text-sky-600 bg-sky-50 px-2 py-0.5 rounded-full inline-block mb-1.5 self-center">You Offer</span>
+            <img id="modalOfferedImg" src="" alt="Offered Card" class="w-full h-24 sm:h-28 object-contain rounded-lg mb-1.5 bg-slate-50" />
+            <div id="modalOfferedTitle" class="text-xs font-bold text-slate-900 truncate">Select a card</div>
+            <div id="modalOfferedPrice" class="text-xs font-black text-sky-600">₹0</div>
+            <div class="text-[10px] text-slate-500 font-medium truncate mt-1">From: <span class="text-slate-800 font-bold">Your Vault</span></div>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-black text-slate-700 mb-1">Select Card to Offer in Swap</label>
+            <select id="modalOfferedSelect" onchange="onModalOfferChange()" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:border-sky-500"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-black text-slate-700 mb-1">Card Owner's Email (Receives Acceptance Email)</label>
+            <input type="email" id="modalOwnerEmail" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:border-sky-500" placeholder="e.g. collector@cardango.com" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-black text-slate-700 mb-1">Cash Sweetener (₹)</label>
+              <input type="number" id="modalCashSweetener" min="0" step="100" value="0" class="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800" />
+            </div>
+            <div>
+              <label class="block text-xs font-black text-slate-700 mb-1">Optional Note</label>
+              <input type="text" id="modalTradeNote" class="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800" placeholder="e.g. Mint condition slab" />
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-2">
+          <button id="modalSubmitTradeBtn" onclick="confirmAndSendTradeProposal()" class="w-full py-3 bg-sky-600 hover:bg-sky-700 active:scale-[0.99] text-white font-black text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-2">
+            <span>Send Swap Proposal &amp; Dispatch Emails</span>
+          </button>
+        </div>
+
+        <div id="modalEmailPreviews" class="hidden p-3 bg-sky-50 border border-sky-200 rounded-2xl text-xs space-y-2">
+          <div class="font-bold text-sky-900">📨 Emails Sent!</div>
+          <div id="modalEmailPreviewLinks" class="space-y-1"></div>
+        </div>
+      </div>
+    </div>
+  `;
+  document.body.insertAdjacentHTML('beforeend', html);
+}
+
+// Trade Modal Logic (Unified across Marketplace, Collection, Card Detail & Trade Wheel)
 function openTradeModal(cardId) {
-  const card = CARDS_DATA.find(c => c.id === cardId) || CARDS_DATA[0];
-
-  const targetTitle = document.getElementById('tradeTargetTitle');
-  const targetImage = document.getElementById('tradeTargetImage');
-  const modal = document.getElementById('tradeModal');
-
-  if (targetTitle) targetTitle.textContent = card.title;
-  if (targetImage) targetImage.src = card.image;
-
-  if (modal) {
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
-  }
+  requireAuth('propose card swaps and escrow trades', () => {
+    const card = CARDS_DATA.find(c => c.id === cardId) || CARDS_DATA[0];
+    if (!card) return;
+    const wheelMatch = (TRADE_PROPOSALS || []).find(t => t.cardId === card.id || t.cardName === card.title);
+    activeTargetTradeCard = {
+      cardId: card.id,
+      cardName: card.title,
+      cardPrice: Number(card.price || 1000),
+      cardPriceEth: Number(card.priceEth || 0.05),
+      image: normalizeCardImage(card.image),
+      traderName: wheelMatch ? wheelMatch.traderName : 'Vault Collector',
+      traderEmail: wheelMatch ? wheelMatch.traderEmail : 'doshikeval26@gmail.com'
+    };
+    initTradeProposalModal();
+  });
 }
 
 function closeTradeModal() {
-  const modal = document.getElementById('tradeModal');
-  if (modal) {
-    modal.classList.add('hidden');
-    modal.classList.remove('flex');
-  }
+  closeTradeProposalModal();
 }
 
 
@@ -1444,6 +1711,7 @@ let availableTradeCards = [];
 
 function openTradeProposalModal() {
   requireAuth('propose card swaps and escrow trades', () => {
+    activeTargetTradeCard = null;
     initTradeProposalModal();
   });
 }
@@ -1457,7 +1725,8 @@ function closeTradeProposalModal() {
 }
 
 function initTradeProposalModal() {
-  const currentTrade = TRADE_PROPOSALS[activeTradeIndex % TRADE_PROPOSALS.length] || TRADE_PROPOSALS[0];
+  ensureTradeProposalModalExists();
+  const currentTrade = activeTargetTradeCard || TRADE_PROPOSALS[activeTradeIndex % TRADE_PROPOSALS.length] || TRADE_PROPOSALS[0];
   if (!currentTrade) return;
 
   const modal = document.getElementById('tradeProposalModal');
@@ -1540,7 +1809,7 @@ function onModalOfferChange() {
 
 async function confirmAndSendTradeProposal() {
   const btn = document.getElementById('modalSubmitTradeBtn');
-  const currentTrade = TRADE_PROPOSALS[activeTradeIndex % TRADE_PROPOSALS.length] || TRADE_PROPOSALS[0];
+  const currentTrade = activeTargetTradeCard || TRADE_PROPOSALS[activeTradeIndex % TRADE_PROPOSALS.length] || TRADE_PROPOSALS[0];
   const select = document.getElementById('modalOfferedSelect');
   const ownerEmailInput = document.getElementById('modalOwnerEmail');
   const cashInput = document.getElementById('modalCashSweetener');
@@ -1583,7 +1852,7 @@ async function confirmAndSendTradeProposal() {
       btn.innerHTML = `<span class="animate-spin inline-block mr-2">⏳</span> Dispatching Escrow Emails...`;
     }
 
-    const res = await fetch('/api/trades/propose', {
+    const res = await fetch(`${API_BASE}/api/trades/propose`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
@@ -1648,7 +1917,7 @@ async function loadMyTrades() {
   const emailParam = user ? `?email=${encodeURIComponent(user.email)}` : '';
 
   try {
-    const res = await fetch(`/api/trades${emailParam}`);
+    const res = await fetch(`${API_BASE}/api/trades${emailParam}`);
     const data = await res.json();
     const trades = (data && data.trades) || [];
 
@@ -1722,7 +1991,7 @@ async function loadMyTrades() {
 
 async function acceptTradeOffer(tradeId, token) {
   try {
-    const res = await fetch(`/api/trades/accept?id=${encodeURIComponent(tradeId)}&token=${encodeURIComponent(token)}`, {
+    const res = await fetch(`${API_BASE}/api/trades/accept?id=${encodeURIComponent(tradeId)}&token=${encodeURIComponent(token)}`, {
       method: 'POST'
     });
     const data = await res.json();
@@ -1737,7 +2006,7 @@ async function acceptTradeOffer(tradeId, token) {
 
 async function declineTradeOffer(tradeId, token) {
   try {
-    const res = await fetch(`/api/trades/decline?id=${encodeURIComponent(tradeId)}&token=${encodeURIComponent(token)}`, {
+    const res = await fetch(`${API_BASE}/api/trades/decline?id=${encodeURIComponent(tradeId)}&token=${encodeURIComponent(token)}`, {
       method: 'POST'
     });
     const data = await res.json();
@@ -1754,7 +2023,7 @@ async function updateMyTradesBadge() {
   const badge = document.getElementById('myTradesBadge');
   if (!badge) return;
   try {
-    const res = await fetch('/api/trades');
+    const res = await fetch(`${API_BASE}/api/trades`);
     const data = await res.json();
     const trades = (data && data.trades) || [];
     const pendingCount = trades.filter(t => t.status === 'pending').length;
@@ -1788,10 +2057,7 @@ function checkTradeUrlParams() {
 }
 
 function submitTradeOffer() {
-  requireAuth('propose swaps and trades', () => {
-    showToast('Trade proposal submitted to CARDANGO escrow! 🛡️');
-    closeTradeModal();
-  });
+  confirmAndSendTradeProposal();
 }
 
 function submitSimpleInquiry() {
@@ -2436,6 +2702,10 @@ function updateAuthUI() {
               <svg class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
               <span>Mint / Upload Card</span>
             </a>
+            ${window.IS_CARDANGO_ADMIN ? `
+            <a href="admin.html" class="flex items-center gap-2 px-3 py-2 text-xs font-black text-sky-700 bg-sky-50 hover:bg-sky-100 rounded-xl transition-colors mt-1">
+              <span>🛡️ Admin Vault Console</span>
+            </a>` : ''}
           </div>
           <div class="pt-1 border-t border-slate-100">
             <button type="button" onclick="logoutUser()" class="w-full flex items-center gap-2 px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-xl transition-colors text-left">

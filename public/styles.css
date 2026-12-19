@@ -692,3 +692,63 @@ body {
   transition: transform 0.15s ease, opacity 0.15s ease;
 }
 
+
+/* ==================== ASCII DOT-MATRIX PATTERN CARD ==================== */
+.ascii-vault-card {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2.5 / 3.5;
+  border-radius: 1rem;
+  overflow: hidden;
+  cursor: pointer;
+  background-color: #06101d;
+  background-image:
+    radial-gradient(rgba(56, 189, 248, 0.28) 1.25px, transparent 1.25px),
+    radial-gradient(rgba(16, 185, 129, 0.15) 1px, transparent 1px);
+  background-size: 14px 14px, 28px 28px;
+  background-position: 0 0, 7px 7px;
+  border: 1.5px solid rgba(56, 189, 248, 0.45);
+  box-shadow: 0 12px 28px -8px rgba(2, 132, 199, 0.35), inset 0 0 28px rgba(14, 165, 233, 0.16);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0.75rem;
+  color: #7dd3fc;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.25s ease, box-shadow 0.25s ease;
+}
+.ascii-vault-card:hover {
+  transform: translateY(-4px) scale(1.02);
+  border-color: #38bdf8;
+  box-shadow: 0 18px 36px -8px rgba(56, 189, 248, 0.48), inset 0 0 34px rgba(56, 189, 248, 0.25);
+}
+.ascii-vault-art {
+  white-space: pre;
+  font-size: clamp(8.5px, 1.05vw, 11px);
+  line-height: 1.18;
+  letter-spacing: 0.08em;
+  text-align: center;
+  color: #bae6fd;
+  text-shadow: 0 0 10px rgba(56, 189, 248, 0.55);
+  user-select: none;
+}
+.ascii-vault-scanbar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.85), transparent);
+  animation: asciiScan 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes asciiScan {
+  0%, 100% { top: 8%; opacity: 0.3; }
+  50% { top: 90%; opacity: 0.9; }
+}
+@keyframes cardRevealPop {
+  0% { transform: scale(0.94) rotateY(14deg); filter: brightness(1.3); }
+  100% { transform: scale(1) rotateY(0deg); filter: brightness(1); }
+}
+.ascii-revealed-anim {
+  animation: cardRevealPop 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}

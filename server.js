@@ -22,6 +22,7 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 
 // Route modules
 const authRoutes   = require('./routes/auth');
+const adminRoutes  = require('./routes/admin');
 const cardsRoutes  = require('./routes/cards');
 const tradesRoutes = require('./routes/trades');
 const exportRoutes = require('./routes/export');
@@ -59,6 +60,7 @@ const server = http.createServer(async (req, res) => {
   // ── API routing ────────────────────────────────────────────────────────────
   try {
     if (await authRoutes.handle(req, res, pathname))             return;
+    if (await adminRoutes.handle(req, res, pathname))            return;
     if (await cardsRoutes.handle(req, res, pathname, reqUrl))    return;
     if (await tradesRoutes.handle(req, res, pathname, reqUrl))   return;
     if (await exportRoutes.handle(req, res, pathname))           return;
@@ -80,6 +82,7 @@ const server = http.createServer(async (req, res) => {
       return;
     }
   }
+  
 
   let filePath = path.join(PUBLIC_DIR, pathname === '/' ? 'index.html' : pathname);
   if (!fs.existsSync(filePath)) {
