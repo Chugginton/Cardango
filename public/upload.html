@@ -583,8 +583,10 @@
       let imageUrl = uploadedImageDataUrl || document.getElementById('inputImageUrl').value || 'uploads/card_1791720108934_dbyhqy.jpg';
       imageUrl = normalizeCardImage(imageUrl);
 
-      const inCarousel = document.getElementById('inputInCarousel').checked ? 'TRUE' : 'FALSE';
-      const isSpotlight = document.getElementById('inputIsSpotlight').checked ? 'TRUE' : 'FALSE';
+      const inCarouselEl = document.getElementById('inputInCarousel');
+      const inCarousel = inCarouselEl && inCarouselEl.checked ? 'TRUE' : 'FALSE';
+      const isSpotlightEl = document.getElementById('inputIsSpotlight');
+      const isSpotlight = isSpotlightEl && isSpotlightEl.checked ? 'TRUE' : 'FALSE';
       const description = (document.getElementById('inputDescription').value || 'Authentic collectible slab.').trim();
 
       const esc = s => String(s || '').replace(/'/g, "''");
@@ -647,12 +649,25 @@
     }
 
     let isUploadingCard = false;
+    let uploadCompleted = false;
+    let activeUploadRequestId = '';
 
-    // Handle Form Submit (Upload Card to API, SQL Storage and Local Storage)
+    function generateClientRequestId() {
+      if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+        return `upl-${window.crypto.randomUUID()}`;
+      }
+      return `upl-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+    }
+
+    // Handle Form Submit (Upload Card to API & Supabase Moderation Queue)
     async function handleCardUpload(e) {
       if (e) {
         e.preventDefault();
         e.stopPropagation();
+      }
+
+      if (uploadCompleted) {
+        return;
       }
 
       if (isUploadingCard) {
@@ -660,11 +675,13 @@
         return;
       }
 
-      if (typeof requireAuth === 'function') {
-        const authed = requireAuth('mint and publish cards to the vault', () => {
+      // Only open auth prompt when not signed in; NEVER invoke requireAuth synchronously when already signed in
+      const currentUser = (typeof getAuthUser === 'function') ? getAuthUser() : null;
+      if (!currentUser && typeof requireAuth === 'function') {
+        requireAuth('mint and publish cards to the vault', () => {
           handleCardUpload();
         });
-        if (!authed) return;
+        return;
       }
 
       const submitBtn = document.getElementById('uploadSubmitBtn');
@@ -677,8 +694,11 @@
           return;
         }
 
-        // Lock form and display spinner
+        // Lock form immediately before any async work
         isUploadingCard = true;
+        if (!activeUploadRequestId) {
+          activeUploadRequestId = generateClientRequestId();
+        }
         if (submitBtn) {
           submitBtn.disabled = true;
           submitBtn.classList.add('opacity-75', 'cursor-not-allowed');
@@ -763,10 +783,11 @@
             is_spotlight: newCard.is_spotlight,
             description: newCard.description,
             is_in_trade: document.getElementById('inputInTrade') ? document.getElementById('inputInTrade').checked : true,
-            owner_id: (typeof getAuthUser === 'function' && getAuthUser()) ? getAuthUser().id : 'usr_collector',
-            owner_name: (typeof getAuthUser === 'function' && getAuthUser()) ? getAuthUser().name : 'Verified Collector',
-            owner_email: (document.getElementById('inputTraderEmail') && document.getElementById('inputTraderEmail').value.trim()) || ((typeof getAuthUser === 'function' && getAuthUser()) ? getAuthUser().email : 'doshikeval26@gmail.com'),
-            owner_role: (typeof getAuthUser === 'function' && getAuthUser()) ? (getAuthUser().role || 'Vault Collector') : 'Vault Collector • Uploader'
+            owner_id: currentUser ? currentUser.id : 'usr_collector',
+            owner_name: currentUser ? currentUser.name : 'Verified Collector',
+            owner_email: (document.getElementById('inputTraderEmail') && document.getElementById('inputTraderEmail').value.trim()) || (currentUser ? currentUser.email : 'doshikeval26@gmail.com'),
+            owner_role: currentUser ? (currentUser.role || 'Vault Collector') : 'Vault Collector • Uploader',
+            client_request_id: activeUploadRequestId
           })
         });
 
@@ -776,15 +797,23 @@
         }
 
         const data = await res.json();
+        uploadCompleted = true;
         
         // Remove any legacy cardango_uploaded_cards from localStorage so no local cache lingers
         try {
           localStorage.removeItem('cardango_uploaded_cards');
         } catch (e) {}
 
-        showToast(`Submitted "${newCard.title}" for Admin approval! ⏳`);
+        if (submitBtn) {
+          submitBtn.innerHTML = '<span>✓ Submitted for Admin Approval! Redirecting...</span>';
+        }
+        showToast(
+          data.duplicatePrevented
+            ? `"${newCard.title}" is already waiting for Admin approval! ⏳`
+            : `Submitted "${newCard.title}" for Admin approval! ⏳`
+        );
 
-        // Redirect after brief pause (or stay if user wants to submit another)
+        // Redirect after brief pause
         setTimeout(() => {
           window.location.href = 'marketplace.html';
         }, 1200);
@@ -792,6 +821,7 @@
         console.error('Upload failed:', err);
         showToast('Error uploading card: ' + err.message);
         isUploadingCard = false;
+        activeUploadRequestId = '';
         if (submitBtn) {
           submitBtn.disabled = false;
           submitBtn.classList.remove('opacity-75', 'cursor-not-allowed');

@@ -128,9 +128,14 @@
 
       <!-- Pending Uploads Section -->
       <section class="bg-white rounded-3xl p-5 sm:p-6 border border-sky-200 shadow-sm space-y-4">
-        <div class="border-b border-slate-100 pb-3">
-          <h2 class="text-base font-black text-slate-900">📥 Pending Card Uploads (From Friends &amp; Users)</h2>
-          <p class="text-[11px] text-slate-500">Cards submitted by users stay in Supabase <code>moderation_requests</code> until you click Accept &amp; Publish.</p>
+        <div class="border-b border-slate-100 pb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-black text-slate-900">📥 Pending Card Uploads (From Friends &amp; Users)</h2>
+            <p class="text-[11px] text-slate-500">Cards submitted by users stay in Supabase <code>moderation_requests</code> until you click Accept &amp; Publish.</p>
+          </div>
+          <button id="dedupeUploadsBtn" onclick="deduplicatePendingUploads()" class="hidden px-3.5 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 rounded-xl text-xs font-black transition-all shadow-sm">
+            🧹 Remove Duplicate Pending
+          </button>
         </div>
         <div id="pendingUploadsList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
       </section>
@@ -284,6 +289,23 @@
         document.getElementById('statPendingDeletions').textContent = deletions.length;
         document.getElementById('statTotalTrades').textContent = trades.length;
 
+        const dedupeBtn = document.getElementById('dedupeUploadsBtn');
+        if (dedupeBtn) {
+          const seen = new Set();
+          let dupes = 0;
+          for (const r of uploads) {
+            const k = `${String(r.card_title || '').trim().toLowerCase()}::${String(r.category || '').trim().toLowerCase()}::${String(r.requested_by_email || '').trim().toLowerCase()}`;
+            if (seen.has(k)) dupes++;
+            else seen.add(k);
+          }
+          if (dupes > 0) {
+            dedupeBtn.textContent = `🧹 Remove ${dupes} Duplicate${dupes === 1 ? '' : 's'}`;
+            dedupeBtn.classList.remove('hidden');
+          } else {
+            dedupeBtn.classList.add('hidden');
+          }
+        }
+
         if (uploads.length === 0) {
           uploadsEl.innerHTML = `<div class="col-span-full text-center py-8 text-xs font-semibold text-slate-400">No pending card uploads waiting in Supabase.</div>`;
         } else {
@@ -369,6 +391,30 @@
         }
       } catch (err) {
         uploadsEl.innerHTML = `<div class="col-span-full p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 font-semibold">⚠️ ${err.message}</div>`;
+      }
+    }
+
+    async function deduplicatePendingUploads() {
+      const btn = document.getElementById('dedupeUploadsBtn');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Cleaning duplicates...';
+      }
+      try {
+        const res = await fetch(`${API_BASE}/api/admin/uploads/deduplicate`, {
+          method: 'POST',
+          headers: getAdminHeaders()
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to clean duplicates');
+        showToast(`Removed ${data.removedCount} duplicate pending upload(s)! 🧹`);
+        loadModerationQueue();
+      } catch (err) {
+        showToast('Error: ' + err.message);
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '🧹 Remove Duplicate Pending';
+        }
       }
     }
 

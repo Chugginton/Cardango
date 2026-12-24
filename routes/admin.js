@@ -117,6 +117,38 @@ async function handle(req, res, pathname) {
     return true;
   }
 
+  // ── POST /api/admin/uploads/deduplicate (Remove duplicate pending uploads) ──
+  if (req.method === 'POST' && pathname === '/api/admin/uploads/deduplicate') {
+    try {
+      const pendingUploads = await ModerationStore.listRequests(supabase, { status: 'pending', limit: 1000 });
+      const uploadRows = pendingUploads.filter(r => r.request_type === 'upload');
+      const seenKeys = new Set();
+      const duplicateIds = [];
+
+      for (const row of uploadRows) {
+        const key = `${String(row.card_title || '').trim().toLowerCase()}::${String(row.category || '').trim().toLowerCase()}::${String(row.requested_by_email || '').trim().toLowerCase()}`;
+        if (seenKeys.has(key)) {
+          duplicateIds.push(row.id);
+        } else {
+          seenKeys.add(key);
+        }
+      }
+
+      const removedCount = duplicateIds.length > 0
+        ? await ModerationStore.deleteRequestsByIds(duplicateIds, supabase)
+        : 0;
+
+      json(res, 200, {
+        success: true,
+        removedCount,
+        remainingUniqueCount: seenKeys.size
+      });
+    } catch (err) {
+      json(res, 500, { error: 'Failed to deduplicate pending uploads: ' + err.message });
+    }
+    return true;
+  }
+
   // ── POST /api/admin/uploads/:id/approve ───────────────────────────────────
   const uploadApproveMatch = pathname.match(/^\/api\/admin\/uploads\/([^/]+)\/approve$/);
   if (req.method === 'POST' && uploadApproveMatch) {

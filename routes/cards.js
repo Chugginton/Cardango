@@ -15,6 +15,18 @@ const { deletePublishedCard } = require('../lib/card_publisher');
 const VALID_CATEGORIES = ['dev', 'pokemon', 'anime', 'cricket', 'football', 'supercars'];
 const MAX_PAYLOAD_SIZE = 10 * 1024 * 1024; // 10 MB
 
+// In-flight + short-window deduplication so concurrent duplicate POST bursts collapse to 1 insert & 1 email
+const inFlightUploads = new Map();
+const recentUploadResults = new Map();
+const RECENT_UPLOAD_TTL_MS = 30 * 1000;
+
+function pruneRecentUploads() {
+  const now = Date.now();
+  for (const [k, entry] of recentUploadResults.entries()) {
+    if (now - entry.ts > RECENT_UPLOAD_TTL_MS) recentUploadResults.delete(k);
+  }
+}
+
 function getBaseUrl(req) {
   const protocol = req.headers['x-forwarded-proto'] || 'http';
   const host = req.headers['host'] || `localhost:${process.env.PORT || 3000}`;
@@ -139,62 +151,125 @@ async function handle(req, res, pathname, reqUrl) {
         ? Number(cardData.price_eth)
         : Number((priceInr / (83 * 2800)).toFixed(6));
 
-      let finalImageUrl = cardData.image_url;
-      try {
-        if (finalImageUrl.startsWith('data:image/')) {
-          const saved = await uploadBase64ToSupabase(finalImageUrl);
-          if (saved) finalImageUrl = saved;
-        } else if (finalImageUrl.startsWith('http://') || finalImageUrl.startsWith('https://')) {
-          const cached = await downloadAndUploadUrlToSupabase(finalImageUrl);
-          if (cached) finalImageUrl = cached;
-        }
-      } catch (imgErr) {
-        console.warn('Image storage error, using raw URL:', imgErr.message);
+      const supabaseBase = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
+      const alreadyInOwnStorage = supabaseBase && String(cardData.image_url).startsWith(`${supabaseBase}/storage/`);
+
+      const uploadKey = `${(cardData.owner_email || 'collector@cardango.com').trim().toLowerCase()}::${rawCategory}::${String(cardData.title).trim().toLowerCase()}`;
+      const clientReqKey = cardData.client_request_id ? `req::${String(cardData.client_request_id).trim()}` : '';
+
+      pruneRecentUploads();
+      const cachedRecent = (clientReqKey && recentUploadResults.get(clientReqKey)) || recentUploadResults.get(uploadKey);
+      if (cachedRecent) {
+        json(res, 200, {
+          success: true,
+          pendingApproval: true,
+          duplicatePrevented: true,
+          request: cachedRecent.request,
+          message: 'Card already submitted and waiting for Admin approval.'
+        });
+        return true;
       }
 
-      const pendingPayload = {
-        title: String(cardData.title).trim(),
-        category: rawCategory,
-        price_usd: priceInr,
-        price_eth: Number.isNaN(calculatedEth) ? 0 : calculatedEth,
-        image_url: finalImageUrl,
-        is_in_carousel: cardData.is_in_carousel === true || cardData.is_in_carousel === 'true',
-        is_spotlight: cardData.is_spotlight === true || cardData.is_spotlight === 'true' || cardData.ascii_cover === true || cardData.ascii_cover === 'true',
-        description: String(cardData.description || 'Authentic collectible slab.').trim(),
-        is_in_trade: cardData.is_in_trade === true || cardData.is_in_trade === 'true',
-        owner_id: cardData.owner_id || 'usr_collector',
-        owner_name: (cardData.owner_name || 'Verified Collector').trim(),
-        owner_email: (cardData.owner_email || 'collector@cardango.com').trim(),
-        owner_role: (cardData.owner_role || 'Vault Verified • Uploader').trim()
-      };
+      const activePromise = (clientReqKey && inFlightUploads.get(clientReqKey)) || inFlightUploads.get(uploadKey);
+      if (activePromise) {
+        const sharedResult = await activePromise;
+        json(res, 200, {
+          success: true,
+          pendingApproval: true,
+          duplicatePrevented: true,
+          request: sharedResult.request,
+          message: 'Concurrent duplicate upload collapsed safely.'
+        });
+        return true;
+      }
 
-      const request = await ModerationStore.createRequest({
-        supabase,
-        request_type: 'upload',
-        card_title: pendingPayload.title,
-        category: pendingPayload.category,
-        payload: pendingPayload,
-        requested_by_name: pendingPayload.owner_name,
-        requested_by_email: pendingPayload.owner_email
-      });
+      const processUploadPromise = (async () => {
+        let finalImageUrl = cardData.image_url;
+        try {
+          if (finalImageUrl.startsWith('data:image/')) {
+            const saved = await uploadBase64ToSupabase(finalImageUrl);
+            if (saved) finalImageUrl = saved;
+          } else if ((finalImageUrl.startsWith('http://') || finalImageUrl.startsWith('https://')) && !alreadyInOwnStorage) {
+            const cached = await downloadAndUploadUrlToSupabase(finalImageUrl);
+            if (cached) finalImageUrl = cached;
+          }
+        } catch (imgErr) {
+          console.warn('Image storage error, using raw URL:', imgErr.message);
+        }
 
-      const baseUrl = getBaseUrl(req);
-      sendAdminNotification({
-        subject: `📥 New Card Upload Waiting Approval: ${pendingPayload.title}`,
-        heading: 'New Card Submitted for Approval',
-        bodyHtml: `
-          <p><strong>${pendingPayload.owner_name}</strong> (${pendingPayload.owner_email}) submitted a card into <strong>${pendingPayload.category.toUpperCase()}</strong>.</p>
-          <p><strong>Card:</strong> ${pendingPayload.title}<br><strong>Price:</strong> ₹${priceInr.toLocaleString('en-IN')}<br><strong>Request ID:</strong> <code>${request.id}</code></p>
-        `,
-        actionUrl: `${baseUrl}/admin.html`,
-        actionLabel: 'Review & Accept in Admin Console'
-      });
+        const pendingPayload = {
+          title: String(cardData.title).trim(),
+          category: rawCategory,
+          price_usd: priceInr,
+          price_eth: Number.isNaN(calculatedEth) ? 0 : calculatedEth,
+          image_url: finalImageUrl,
+          is_in_carousel: cardData.is_in_carousel === true || cardData.is_in_carousel === 'true',
+          is_spotlight: cardData.is_spotlight === true || cardData.is_spotlight === 'true' || cardData.ascii_cover === true || cardData.ascii_cover === 'true',
+          description: String(cardData.description || 'Authentic collectible slab.').trim(),
+          is_in_trade: cardData.is_in_trade === true || cardData.is_in_trade === 'true',
+          owner_id: cardData.owner_id || 'usr_collector',
+          owner_name: (cardData.owner_name || 'Verified Collector').trim(),
+          owner_email: (cardData.owner_email || 'collector@cardango.com').trim(),
+          owner_role: (cardData.owner_role || 'Vault Verified • Uploader').trim()
+        };
 
-      json(res, 202, {
+        const existingPending = await ModerationStore.findPendingUploadDuplicate({
+          supabase,
+          card_title: pendingPayload.title,
+          category: pendingPayload.category,
+          requested_by_email: pendingPayload.owner_email
+        });
+        if (existingPending) {
+          return { request: existingPending, duplicatePrevented: true };
+        }
+
+        const request = await ModerationStore.createRequest({
+          supabase,
+          request_type: 'upload',
+          card_title: pendingPayload.title,
+          category: pendingPayload.category,
+          payload: pendingPayload,
+          requested_by_name: pendingPayload.owner_name,
+          requested_by_email: pendingPayload.owner_email
+        });
+
+        const baseUrl = getBaseUrl(req);
+        sendAdminNotification({
+          subject: `📥 New Card Upload Waiting Approval: ${pendingPayload.title}`,
+          heading: 'New Card Submitted for Approval',
+          bodyHtml: `
+            <p><strong>${pendingPayload.owner_name}</strong> (${pendingPayload.owner_email}) submitted a card into <strong>${pendingPayload.category.toUpperCase()}</strong>.</p>
+            <p><strong>Card:</strong> ${pendingPayload.title}<br><strong>Price:</strong> ₹${priceInr.toLocaleString('en-IN')}<br><strong>Request ID:</strong> <code>${request.id}</code></p>
+          `,
+          actionUrl: `${baseUrl}/admin.html`,
+          actionLabel: 'Review & Accept in Admin Console'
+        });
+
+        return { request, duplicatePrevented: false };
+      })();
+
+      inFlightUploads.set(uploadKey, processUploadPromise);
+      if (clientReqKey) inFlightUploads.set(clientReqKey, processUploadPromise);
+
+      let result;
+      try {
+        result = await processUploadPromise;
+        const cached = { ts: Date.now(), request: result.request };
+        recentUploadResults.set(uploadKey, cached);
+        if (clientReqKey) recentUploadResults.set(clientReqKey, cached);
+      } finally {
+        inFlightUploads.delete(uploadKey);
+        if (clientReqKey) inFlightUploads.delete(clientReqKey);
+      }
+
+      json(res, result.duplicatePrevented ? 200 : 202, {
         success: true,
         pendingApproval: true,
-        request,
-        message: 'Card submitted to Supabase moderation queue. It will go live once the Admin accepts it.'
+        duplicatePrevented: result.duplicatePrevented,
+        request: result.request,
+        message: result.duplicatePrevented
+          ? 'Card is already in the Supabase moderation queue waiting for Admin approval.'
+          : 'Card submitted to Supabase moderation queue. It will go live once the Admin accepts it.'
       });
     } catch (err) {
       console.error('POST /api/cards error:', err);
