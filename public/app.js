@@ -18,303 +18,8 @@ const normalizeCardImage = (img) => {
   return img;
 };
 
-const CARDS_DATA = [
-  {
-    id: 1,
-    title: "Ho-oh ex Ultra Rare Holo #260",
-    category: "pokemon",
-    categoryLabel: "POKEMON CARD",
-    rarity: "Mythic Rare",
-    edition: "1st Edition",
-    price: 2450,
-    priceEth: 0.88,
-    image: "uploads/card_1791720108934_dbyhqy.jpg",
-    badgeColor: "bg-amber-100 text-amber-800 border-amber-300",
-    cardAccent: "border-amber-500",
-    description: "Paradox Rift Special Illustration Rare Ho-oh ex in pristine gem mint condition with radiant rainbow holographic foil."
-  },
-  {
-    id: 2,
-    title: "Charizard 1st Edition Shadowless Holo #004",
-    category: "pokemon",
-    categoryLabel: "POKEMON CARD",
-    rarity: "Mythic Rare",
-    edition: "1st Edition",
-    price: 3450,
-    priceEth: 1.25,
-    image: "https://i.pinimg.com/736x/35/ca/32/35ca32abb63da8220873970a391d6876.jpg",
-    badgeColor: "bg-amber-100 text-amber-800 border-amber-300",
-    cardAccent: "border-amber-500",
-    description: "Legendary 1999 Base Set 1st Edition Shadowless Charizard with sparkling holo foil background."
-  },
-  {
-    id: 3,
-    title: "Rayquaza Gold Star Ultra Rare Holo #107",
-    category: "pokemon",
-    categoryLabel: "POKEMON CARD",
-    rarity: "Mythic Rare",
-    edition: "1st Edition",
-    price: 2890,
-    priceEth: 1.02,
-    image: "https://i.pinimg.com/736x/49/41/8d/49418d6198c0ead91eb561b62d936ee0.jpg",
-    badgeColor: "bg-amber-100 text-amber-800 border-amber-300",
-    cardAccent: "border-amber-500",
-    description: "Shadowless edge preservation, vaulted in climate-controlled optical scan hub."
-  },
-  {
-    id: 4,
-    title: "Gengar VMAX Alternate Art Secret #271",
-    category: "pokemon",
-    categoryLabel: "POKEMON CARD",
-    rarity: "Mythic Rare",
-    edition: "1st Edition",
-    price: 680,
-    priceEth: 0.24,
-    image: "https://i.pinimg.com/1200x/ae/bb/a2/aebba27862a3df2176d06c34c0de2d9a.jpg",
-    badgeColor: "bg-amber-100 text-amber-800 border-amber-300",
-    cardAccent: "border-amber-500",
-    description: "Fusion Strike alternate art secret rare slab featuring Gengar swallowing buildings."
-  },
-  {
-    id: 5,
-    title: "Umbreon VMAX Moonbreon Alt Art #215",
-    category: "pokemon",
-    categoryLabel: "POKEMON CARD",
-    rarity: "Mythic Rare",
-    edition: "1st Edition",
-    price: 1100,
-    priceEth: 0.39,
-    image: "https://i.pinimg.com/736x/28/83/a8/2883a8ea732d85a3e2c14b1fdf5afb17.jpg",
-    badgeColor: "bg-amber-100 text-amber-800 border-amber-300",
-    cardAccent: "border-amber-500",
-    description: "The iconic Moonbreon alternate art secret rare from Evolving Skies in immaculate gem mint condition."
-  },
-  {
-    id: 6,
-    title: "Mewtwo GX Secret Rare Shining Legends #78",
-    category: "pokemon",
-    categoryLabel: "POKEMON CARD",
-    rarity: "Mythic Rare",
-    edition: "1st Edition",
-    price: 950,
-    priceEth: 0.34,
-    image: "https://i.pinimg.com/1200x/7c/32/67/7c32670bc75b5b3f6eb3a5fdc9740164.jpg",
-    badgeColor: "bg-amber-100 text-amber-800 border-amber-300",
-    cardAccent: "border-amber-500",
-    description: "Mewtwo test tube rainbow secret illustration rare with perfect subgrade alignment."
-  },
-  {
-    id: 7,
-    title: "Pikachu Illustrator Commemorative Holo #01",
-    category: "pokemon",
-    categoryLabel: "POKEMON CARD",
-    rarity: "Mythic Rare",
-    edition: "1st Edition",
-    price: 4200,
-    priceEth: 1.5,
-    image: "https://i.pinimg.com/1200x/0a/7b/7b/0a7b7b1322c6c170bebd94efca62dc75.jpg",
-    badgeColor: "bg-amber-100 text-amber-800 border-amber-300",
-    cardAccent: "border-amber-500",
-    description: "Pristine commemorative print of the world famous Pikachu Illustrator card."
-  },
-  {
-    id: 8,
-    title: "Monkey D. Luffy Gear 5 Manga Secret #01",
-    category: "anime",
-    categoryLabel: "ANIME CARD",
-    rarity: "Mythic Rare",
-    edition: "1st Edition",
-    price: 1950,
-    priceEth: 0.69,
-    image: "https://i.pinimg.com/1200x/8a/6f/20/8a6f2091122f67b8813a9849b742b60a.jpg",
-    badgeColor: "bg-purple-100 text-purple-800 border-purple-300",
-    cardAccent: "border-purple-500",
-    description: "One Piece Japanese special illustration rare with flawless holographic foil stamp."
-  },
-  {
-    id: 9,
-    title: "Naruto Uzumaki Sage Mode Foil Slab",
-    category: "anime",
-    categoryLabel: "ANIME CARD",
-    rarity: "Mythic Rare",
-    edition: "1st Edition",
-    price: 1680,
-    priceEth: 0.59,
-    image: "https://i.pinimg.com/1200x/6b/9b/1d/6b9b1d82363e47e3f8cd0fb25a41871e.jpg",
-    badgeColor: "bg-purple-100 text-purple-800 border-purple-300",
-    cardAccent: "border-purple-500",
-    description: "Limited release anime trading card slab authenticated by Beckett."
-  },
-  {
-    id: 10,
-    title: "Roronoa Zoro Manga Parallel Secret Foil",
-    category: "anime",
-    categoryLabel: "ANIME CARD",
-    rarity: "Mythic Rare",
-    edition: "1st Edition",
-    price: 1450,
-    priceEth: 0.51,
-    image: "https://i.pinimg.com/1200x/60/18/39/6018396436f97c3de5ae3f9a9ff44f08.jpg",
-    badgeColor: "bg-purple-100 text-purple-800 border-purple-300",
-    cardAccent: "border-purple-500",
-    description: "Three sword style Enma activation parallel foil in Beckett optical encasement."
-  },
-  {
-    id: 11,
-    title: "Goku Ultra Instinct Secret Rare DBS Foil",
-    category: "anime",
-    categoryLabel: "ANIME CARD",
-    rarity: "Mythic Rare",
-    edition: "1st Edition",
-    price: 2100,
-    priceEth: 0.75,
-    image: "https://i.pinimg.com/736x/d6/3a/74/d63a7450e6aea6186bb4db0e418a8976.jpg",
-    badgeColor: "bg-purple-100 text-purple-800 border-purple-300",
-    cardAccent: "border-purple-500",
-    description: "Silver hair Ultra Instinct form with reflective silver chrome border and subgrade 10."
-  },
-  {
-    id: 12,
-    title: "Gojo Satoru Unlimited Void Holographic Slab",
-    category: "anime",
-    categoryLabel: "ANIME CARD",
-    rarity: "Mythic Rare",
-    edition: "1st Edition",
-    price: 1850,
-    priceEth: 0.65,
-    image: "https://i.pinimg.com/736x/35/1f/c5/351fc51d72cd1b4528c95125d1b90ea1.jpg",
-    badgeColor: "bg-purple-100 text-purple-800 border-purple-300",
-    cardAccent: "border-purple-500",
-    description: "Jujutsu Kaisen special edition slab featuring Gojo unmasked with six eyes reflection."
-  },
-  {
-    id: 13,
-    title: "Lionel Messi 2022 World Cup Golden Ball Refractor Slab",
-    category: "football",
-    categoryLabel: "FOOTBALL CARD",
-    rarity: "Mythic Rare",
-    edition: "1st Edition",
-    price: 4800,
-    priceEth: 1.7,
-    image: "https://i.pinimg.com/736x/da/6f/2c/da6f2c6782704e4120fc689f5da89482.jpg",
-    badgeColor: "bg-emerald-100 text-emerald-800 border-emerald-300",
-    cardAccent: "border-emerald-500",
-    description: "Historic tournament commemorative gold refractor trading card in gem mint condition."
-  },
-  {
-    id: 14,
-    title: "Cristiano Ronaldo CR7 Manchester United Rookie Card Slab",
-    category: "football",
-    categoryLabel: "FOOTBALL CARD",
-    rarity: "Mythic Rare",
-    edition: "1st Edition",
-    price: 4200,
-    priceEth: 1.5,
-    image: "https://i.pinimg.com/736x/12/ce/23/12ce236055ea444ce30780afda629a5d.jpg",
-    badgeColor: "bg-emerald-100 text-emerald-800 border-emerald-300",
-    cardAccent: "border-emerald-500",
-    description: "Portuguese legend commemorative trading card encased with tamper-proof sonic weld."
-  },
-  {
-    id: 16,
-    title: "Erling Haaland Dortmund Rookie Gold Refractor",
-    category: "football",
-    categoryLabel: "FOOTBALL CARD",
-    rarity: "Mythic Rare",
-    edition: "1st Edition",
-    price: 2600,
-    priceEth: 0.92,
-    image: "https://i.pinimg.com/736x/a9/78/19/a97819aa814cf2614b9b8ce97a71248e.jpg",
-    badgeColor: "bg-emerald-100 text-emerald-800 border-emerald-300",
-    cardAccent: "border-emerald-500",
-    description: "Goal scoring sensation debut year chrome rookie card in flawless gem mint casing."
-  },
-  {
-    id: 17,
-    title: "Sachin Tendulkar 1999 Century Master Relic Slab",
-    category: "cricket",
-    categoryLabel: "CRICKET CARD",
-    rarity: "Mythic Rare",
-    edition: "1st Edition",
-    price: 4100,
-    priceEth: 1.45,
-    image: "https://i.pinimg.com/736x/42/e3/1a/42e31a89a861c1bf09dd484ceb6babac.jpg",
-    badgeColor: "bg-sky-100 text-sky-800 border-sky-300",
-    cardAccent: "border-sky-500",
-    description: "Includes game-used jersey patch embed with certified provenance serial."
-  },
-  {
-    id: 101,
-    title: "Porsche 911 GT3 RS Weissach Package #992",
-    category: "supercars",
-    categoryLabel: "SUPERCAR SLAB",
-    rarity: "Mythic Rare",
-    edition: "1st Edition",
-    price: 3850,
-    priceEth: 1.35,
-    image: "https://images.unsplash.com/photo-1614162692292-7ac56d7f7f1e?w=800&auto=format&fit=crop&q=80",
-    badgeColor: "bg-rose-100 text-rose-800 border-rose-300",
-    cardAccent: "border-rose-500",
-    description: "Atmospheric 4.0L flat-six Nürburgring hero slab in shark blue with carbon aero disc wheels."
-  },
-  {
-    id: 102,
-    title: "Ferrari LaFerrari Aperta Rosso Corsa #01",
-    category: "supercars",
-    categoryLabel: "SUPERCAR SLAB",
-    rarity: "Mythic Rare",
-    edition: "1st Edition",
-    price: 4950,
-    priceEth: 1.75,
-    image: "https://images.unsplash.com/photo-1583121274602-3e2820c69888?w=800&auto=format&fit=crop&q=80",
-    badgeColor: "bg-rose-100 text-rose-800 border-rose-300",
-    cardAccent: "border-rose-500",
-    description: "Maranello V12 HY-KERS flagship slab. 950 bhp collector commemorative in pristine optical grade."
-  },
-  {
-    id: 103,
-    title: "Nissan Skyline GT-R R34 V-Spec II Nismo #23",
-    category: "supercars",
-    categoryLabel: "SUPERCAR SLAB",
-    rarity: "Mythic Rare",
-    edition: "1st Edition",
-    price: 3200,
-    priceEth: 1.15,
-    image: "https://images.unsplash.com/photo-1617814076367-b759c7d7e738?w=800&auto=format&fit=crop&q=80",
-    badgeColor: "bg-rose-100 text-rose-800 border-rose-300",
-    cardAccent: "border-rose-500",
-    description: "Bayside Blue RB26DETT twin-turbo JDM legend slab in pristine gem mint casing."
-  },
-  {
-    id: 104,
-    title: "Lamborghini Revuelto V12 Hybrid #63",
-    category: "supercars",
-    categoryLabel: "SUPERCAR SLAB",
-    rarity: "Mythic Rare",
-    edition: "1st Edition",
-    price: 4400,
-    priceEth: 1.55,
-    image: "https://images.unsplash.com/photo-1544829099-b9a0c07fad1a?w=800&auto=format&fit=crop&q=80",
-    badgeColor: "bg-rose-100 text-rose-800 border-rose-300",
-    cardAccent: "border-rose-500",
-    description: "Sant'Agata Bolognese 1,001 hp HPEV bull commemorative slab with forged composite subgrade."
-  },
-  {
-    id: 22,
-    title: "Rust Kernel Hacker #08",
-    category: "dev",
-    categoryLabel: "DEV CARD",
-    rarity: "Mythic Rare",
-    edition: "1st Edition",
-    price: 2200,
-    priceEth: 0.78,
-    image: "https://i.pinimg.com/1200x/52/c9/06/52c9067bd5e9c4188f8241857fca1597.jpg",
-    badgeColor: "bg-indigo-100 text-indigo-800 border-indigo-300",
-    cardAccent: "border-indigo-500",
-    description: "Rare low-latency systems developer series card in immaculate acrylic slab."
-  }
-];
- 
+// Live cards fetched strictly from Supabase PostgreSQL (no pre-stored local cards)
+const CARDS_DATA = [];
 
 let activeTradeIndex = 0;
 function safeParseJSON(value, fallback) {
@@ -481,51 +186,49 @@ const CATEGORY_STYLE_MAP = {
   supercars: { badgeColor: 'bg-rose-100 text-rose-800 border-rose-300', cardAccent: 'border-rose-500', label: 'SUPERCAR SLAB' }
 };
 
+let backendCardsLoaded = false;
+let backendCardsError = null;
+
 async function syncCardsWithBackend() {
   try {
     const res = await fetch(`${API_BASE}/api/cards`);
-    if (res.ok) {
-      const dbCards = await res.json();
-      if (Array.isArray(dbCards) && dbCards.length > 0) {
-        dbCards.forEach(dbCard => {
-          const style = CATEGORY_STYLE_MAP[dbCard.category] || {
-            badgeColor: 'bg-black-100 text-sky-800 border-black-300',
-            cardAccent: 'border-black-500',
-            label: (dbCard.category || 'DEV').toUpperCase() + ' CARD'
-          };
-          const formatted = {
-            id: dbCard.id,
-            title: dbCard.title,
-            category: dbCard.category,
-            categoryLabel: style.label,
-            rarity: 'Mythic Rare',
-            price: Math.round(parseFloat(dbCard.price_usd || dbCard.price || 100)),
-            priceEth: parseFloat(dbCard.price_eth || dbCard.priceEth || 0.05),
-            image: normalizeCardImage(dbCard.image_url || dbCard.image),
-            badgeColor: style.badgeColor,
-            cardAccent: style.cardAccent,
-            description: dbCard.description || 'Authentic collectible slab.',
-            isSpotlight: Boolean(dbCard.is_spotlight),
-            isDatabaseCard: true
-          };
-          const cleanDbTitle = (formatted.title || '').toLowerCase().trim();
-          const existingIdx = CARDS_DATA.findIndex(c => 
-            c.id === formatted.id || 
-            (c.title && c.title.toLowerCase().trim() === cleanDbTitle)
-          );
-          if (existingIdx !== -1) {
-            CARDS_DATA[existingIdx] = formatted;
-          } else {
-            CARDS_DATA.unshift(formatted);
-          }
+    const payload = await res.json();
+    if (!res.ok) {
+      throw new Error((payload && payload.error) || 'Failed loading cards from Supabase PostgreSQL');
+    }
+    if (Array.isArray(payload)) {
+      CARDS_DATA.length = 0;
+      payload.forEach(dbCard => {
+        const style = CATEGORY_STYLE_MAP[dbCard.category] || {
+          badgeColor: 'bg-slate-100 text-sky-800 border-slate-300',
+          cardAccent: 'border-sky-500',
+          label: (dbCard.category || 'DEV').toUpperCase() + ' CARD'
+        };
+        CARDS_DATA.push({
+          id: dbCard.id,
+          title: dbCard.title,
+          category: dbCard.category,
+          categoryLabel: style.label,
+          rarity: 'Mythic Rare',
+          edition: '1st Edition',
+          price: Math.round(parseFloat(dbCard.price_usd || dbCard.price || 0)),
+          priceEth: parseFloat(dbCard.price_eth || dbCard.priceEth || 0),
+          image: normalizeCardImage(dbCard.image_url || dbCard.image),
+          badgeColor: style.badgeColor,
+          cardAccent: style.cardAccent,
+          description: dbCard.description || 'Authentic collectible slab.',
+          isSpotlight: Boolean(dbCard.is_spotlight),
+          isDatabaseCard: true
         });
-        if (document.getElementById('marketplaceGrid')) {
-          renderMarketplaceGrid();
-        }
-      }
+      });
+      backendCardsError = null;
     }
   } catch (err) {
-    // Supabase API connection notice
+    backendCardsError = err.message;
+  } finally {
+    backendCardsLoaded = true;
+    if (document.getElementById('marketplaceGrid')) renderMarketplaceGrid();
+    if (document.getElementById('cardDetailContainer')) loadCardDetailPage();
   }
 }
 
@@ -594,19 +297,68 @@ document.addEventListener('DOMContentLoaded', () => {
 
   checkTradeUrlParams();
   updateMyTradesBadge();
+  initAsciiFooterArtwork();
 });
 
-// Trade Proposals derived from live catalog (prevents ReferenceError on trade.html)
-let TRADE_PROPOSALS = (typeof CARDS_DATA !== 'undefined' ? CARDS_DATA : []).slice(0, 8).map((card, idx) => ({
-  cardId: card.id,
-  cardName: card.title,
-  cardPrice: card.price,
-  cardPriceEth: card.priceEth,
-  image: card.image,
-  traderName: ['Aarav Mehta', 'Sofia D’Souza', 'Kabir Rao', 'Elena Fernandes', 'Arjun Nair', 'Mira Kapoor', 'Dev Patel', 'Zara Khan'][idx % 8],
-  traderEmail: ['aarav.collector@cardango.test', 'sofia.dsouza@cardango.test', 'kabir.rao@cardango.test', 'elena.f@cardango.test', 'arjun.nair@cardango.test', 'mira.kapoor@cardango.test', 'dev.patel@cardango.test', 'zara.khan@cardango.test'][idx % 8],
-  traderRole: ['Pro Collector • Mumbai', 'Vault Verified • Goa', 'Slab Expert • Delhi', 'Top Trader • Bengaluru', 'Grail Hunter • Pune', 'Mint Specialist • Jaipur', 'Holo Scout • Hyderabad', 'Vault Curator • Chennai'][idx % 8]
-}));
+function syncAdminNavLinks() {
+  const isAdmin = Boolean(window.IS_CARDANGO_ADMIN);
+  const nav = document.querySelector('header nav');
+  if (nav) {
+    const existing = document.getElementById('navAdminConsoleLink');
+    if (isAdmin && !existing) {
+      const a = document.createElement('a');
+      a.id = 'navAdminConsoleLink';
+      a.href = 'admin.html';
+      a.className = 'flex items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-900 text-sky-300 hover:bg-sky-600 hover:text-white transition-all font-extrabold text-[11px] shadow-sm';
+      a.innerHTML = '<span>🛡️ Admin</span>';
+      nav.appendChild(a);
+    } else if (!isAdmin && existing) {
+      existing.remove();
+    }
+  }
+  const mob = document.getElementById('mobileNavDropdown');
+  if (mob) {
+    const existingMob = document.getElementById('mobileNavAdminLink');
+    if (isAdmin && !existingMob) {
+      const a = document.createElement('a');
+      a.id = 'mobileNavAdminLink';
+      a.href = 'admin.html';
+      a.className = 'flex items-center gap-2.5 px-3 py-2 text-xs font-black text-sky-700 bg-sky-50 hover:bg-sky-100 rounded-xl transition-colors mt-1';
+      a.innerHTML = '<span>🛡️ Admin Console</span>';
+      mob.appendChild(a);
+    } else if (!isAdmin && existingMob) {
+      existingMob.remove();
+    }
+  }
+}
+
+function initAsciiFooterArtwork() {
+  document.querySelectorAll('.naruto-large-footer').forEach(footer => {
+    const container = footer.firstElementChild;
+    if (!container || container.querySelector('.footer-ascii-banner')) return;
+    const banner = document.createElement('div');
+    banner.className = 'footer-ascii-banner';
+    banner.innerHTML = `
+      <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+        <pre class="footer-ascii-pre">· : • ░ ▒ ▓   ╔═══════════════════════════════════════════════╗   ▓ ▒ ░ • : ·
+  ✦  ·  ░     ║  ██████╗ █████╗ ██████╗ ██████╗  █████╗ ███╗   ██╗ ██████╗  ██████╗  ║     ░  ·  ✦
+              ║ ██╔════╝██╔══██╗██╔══██╗██╔══██╗██╔══██╗████╗  ██║██╔════╝ ██╔═══██╗ ║
+  •  ░  ▒     ║ ██║     ███████║██████╔╝██║  ██║███████║██╔██╗ ██║██║  ███╗██║   ██║ ║     ▒  ░  •
+              ║ ██║     ██╔══██║██╔══██╗██║  ██║██╔══██║██║╚██╗██║██║   ██║██║   ██║ ║
+  ·  :  •     ║ ╚██████╗██║  ██║██║  ██║██████╔╝██║  ██║██║ ╚████║╚██████╔╝╚██████╔╝ ║     •  :  ·
+              ╚═══════╝╚═╝  ╚═╝╚═╝  ╚═╝╚═════╝ ╚═╝  ╚═╝╚═╝  ╚═══╝ ╚═════╝  ╚═════╝ </pre>
+        <div class="text-center md:text-right font-mono text-[11px] text-sky-300/90 space-y-1 flex-shrink-0">
+          <div class="font-bold tracking-widest uppercase text-emerald-300">◈ POSTGRESQL VAULT LIVE</div>
+          <div class="text-slate-400">• ESCROW P2P SWAPS • ADMIN VERIFIED •</div>
+        </div>
+      </div>
+    `;
+    container.insertBefore(banner, container.firstChild);
+  });
+}
+
+// Live Trade Wheel listings fetched strictly from Supabase PostgreSQL
+let TRADE_PROPOSALS = [];
 
 async function loadLiveTradeWheelCards() {
   const stack = document.getElementById('tradeStack') || document.getElementById('gbeaugoninTradeStack');
@@ -636,7 +388,23 @@ function renderGabrielBeaugoninTradeSlider() {
   if (!stack) return;
 
   if (!Array.isArray(TRADE_PROPOSALS) || TRADE_PROPOSALS.length === 0) {
-    stack.innerHTML = '<div class="text-center text-xs text-slate-400 py-10">No trade proposals available yet.</div>';
+    if (counter) counter.textContent = '0 / 0';
+    if (leftInfo) {
+      leftInfo.innerHTML = `
+        <div class="space-y-4 text-center md:text-left">
+          <div class="inline-flex items-center gap-2 px-3 py-1 bg-sky-100 text-sky-800 text-xs font-black rounded-full uppercase tracking-wider border border-sky-200">
+            <span>VERIFIED ESCROW</span>
+          </div>
+          <h1 class="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight">No Active Trade Listings Yet</h1>
+          <p class="text-xs sm:text-sm text-slate-500 max-w-md">Upload a card with <strong>Available for Trade</strong> enabled (and get Admin approval), or browse the Catalog to propose a swap on any card.</p>
+          <div class="flex flex-wrap gap-2 justify-center md:justify-start pt-1">
+            <a href="upload.html" class="px-5 py-2.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-black rounded-xl shadow-sm transition-all">List a Card for Trade</a>
+            <a href="marketplace.html" class="px-5 py-2.5 bg-white hover:bg-sky-50 text-slate-700 text-xs font-bold rounded-xl border border-sky-200 shadow-sm transition-all">Browse Catalog</a>
+          </div>
+        </div>`;
+    }
+    stack.innerHTML = '<div class="flex items-center justify-center h-full text-center text-xs font-bold text-slate-400 p-6 bg-white rounded-3xl border border-sky-100 shadow-sm">No trade cards in Supabase yet</div>';
+    if (dots) dots.innerHTML = '';
     return;
   }
 
@@ -939,11 +707,9 @@ function renderMarketplaceGrid() {
         <div class="w-12 h-12 mx-auto rounded-full bg-sky-50 text-sky-500 flex items-center justify-center font-bold">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
         </div>
-        <h3 class="text-base font-bold text-slate-800">No trading cards match your filters</h3>
-        <p class="text-xs text-slate-400">Try adjusting your category, price range, ETH value, or rarity selections.</p>
-        <button onclick="resetAllFilters()" class="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-bold shadow-sm transition-all">
-          Reset All Filters
-        </button>
+        <h3 class="text-base font-bold text-slate-800">${backendCardsError ? 'Supabase PostgreSQL Connection Notice' : (CARDS_DATA.length === 0 ? (backendCardsLoaded ? 'No cards published in Supabase yet' : 'Loading live cards from Supabase PostgreSQL...') : 'No trading cards match your filters')}</h3>
+        <p class="text-xs text-slate-400 max-w-md mx-auto">${backendCardsError ? backendCardsError : (CARDS_DATA.length === 0 ? 'Cards uploaded by collectors will appear here once accepted by the Admin.' : 'Try adjusting your category, price range, ETH value, or rarity selections.')}</p>
+        ${CARDS_DATA.length === 0 ? '<a href="upload.html" class="inline-block px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-bold shadow-sm transition-all">Submit First Card</a>' : '<button onclick="resetAllFilters()" class="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-bold shadow-sm transition-all">Reset All Filters</button>'}
       </div>
     `;
     return;
@@ -2338,6 +2104,8 @@ function setAuthUser(user, token) {
 function logoutUser() {
   const user = getAuthUser();
   const userName = user ? user.name : 'Collector';
+  try { localStorage.removeItem('cardango_admin_token'); } catch (e) {}
+  window.IS_CARDANGO_ADMIN = false;
   setAuthUser(null);
   const dropdown = document.getElementById('userMenuDropdown');
   if (dropdown) dropdown.classList.add('hidden');
@@ -2443,7 +2211,12 @@ async function handleLoginFormSubmit(e) {
       return;
     }
 
+    if (data.adminToken) {
+      localStorage.setItem('cardango_admin_token', data.adminToken);
+      window.IS_CARDANGO_ADMIN = true;
+    }
     setAuthUser(data.user, data.token);
+    refreshAdminStatus();
     closeAuthModal();
     showToast(`Welcome back, ${data.user.name}! 🛡️`);
 
@@ -2516,23 +2289,7 @@ async function handleRegisterFormSubmit(e) {
       action();
     }
   } catch (netErr) {
-    const newUser = {
-      id: 'usr_local_' + Date.now(),
-      name,
-      email,
-      role: 'Verified Collector',
-      avatar: `https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=120&auto=format&fit=crop&q=80`,
-      balanceUsd: 1500,
-      balanceEth: 0.52
-    };
-    setAuthUser(newUser, 'token_local_' + Date.now());
-    closeAuthModal();
-    showToast(`Account created! Welcome, ${name}!`);
-    if (typeof pendingAuthAction === 'function') {
-      const action = pendingAuthAction;
-      pendingAuthAction = null;
-      action();
-    }
+    showAuthError('Network error connecting to Supabase authentication service.');
   } finally {
     if (submitBtn) {
       submitBtn.disabled = false;
@@ -2634,6 +2391,7 @@ function ensureAuthModalExists() {
 }
 
 function updateAuthUI() {
+  syncAdminNavLinks();
   let navContainer = document.getElementById('authNavContainer');
 
   if (!navContainer) {

@@ -1,12 +1,12 @@
 /**
  * routes/trades.js
- * P2P trade routes:
- *   POST /api/trades/propose
- *   GET  /api/trades
+ * P2P trade routes backed by Supabase PostgreSQL:
+ *   POST     /api/trades/propose
+ *   GET      /api/trades
  *   GET|POST /api/trades/accept
  *   GET|POST /api/trades/decline
- *   GET  /api/trades/listings
- *   GET  /api/trades/detail
+ *   GET      /api/trades/listings
+ *   GET      /api/trades/detail
  */
 
 const supabase = require('../lib/supabase');
@@ -16,14 +16,12 @@ const TradesService = require('../trades_service');
 async function handle(req, res, pathname, reqUrl) {
   const PORT = process.env.PORT || 3000;
 
-  // Helper to build base URL from request headers
   const baseUrl = () => {
     const protocol = req.headers['x-forwarded-proto'] || 'http';
     const host     = req.headers['host'] || `localhost:${PORT}`;
     return `${protocol}://${host}`;
   };
 
-  // ── POST /api/trades/propose ───────────────────────────────────────────────
   if (req.method === 'POST' && pathname === '/api/trades/propose') {
     try {
       const payload = JSON.parse(await readBody(req) || '{}');
@@ -32,7 +30,7 @@ async function handle(req, res, pathname, reqUrl) {
         success: true,
         trade: result.trade,
         emailPreviews: result.emailPreviews,
-        message: 'Trade proposal submitted to escrow and emails dispatched!'
+        message: 'Trade proposal submitted to Supabase escrow and emails dispatched!'
       });
     } catch (err) {
       json(res, 400, { error: err.message });
@@ -40,7 +38,6 @@ async function handle(req, res, pathname, reqUrl) {
     return true;
   }
 
-  // ── GET /api/trades ────────────────────────────────────────────────────────
   if (req.method === 'GET' && pathname === '/api/trades') {
     try {
       const email  = reqUrl.searchParams.get('email');
@@ -52,7 +49,6 @@ async function handle(req, res, pathname, reqUrl) {
     return true;
   }
 
-  // ── GET|POST /api/trades/accept ────────────────────────────────────────────
   if ((req.method === 'GET' || req.method === 'POST') && pathname === '/api/trades/accept') {
     const tradeId = reqUrl.searchParams.get('id');
     const token   = reqUrl.searchParams.get('token');
@@ -75,12 +71,11 @@ async function handle(req, res, pathname, reqUrl) {
     return true;
   }
 
-  // ── GET|POST /api/trades/decline ───────────────────────────────────────────
   if ((req.method === 'GET' || req.method === 'POST') && pathname === '/api/trades/decline') {
     const tradeId = reqUrl.searchParams.get('id');
     const token   = reqUrl.searchParams.get('token');
     try {
-      const result = await TradesService.declineTrade({ tradeId, token, supabase });
+      const result = await TradesService.declineTrade({ tradeId, token, supabase, baseUrl: baseUrl() });
       if (req.method === 'GET') {
         res.writeHead(302, { Location: `/trade.html?tradeDeclined=${encodeURIComponent(tradeId)}` });
         res.end();
@@ -98,10 +93,9 @@ async function handle(req, res, pathname, reqUrl) {
     return true;
   }
 
-  // ── GET /api/trades/listings ───────────────────────────────────────────────
   if (req.method === 'GET' && pathname === '/api/trades/listings') {
     try {
-      const listings = TradesService.getTradeListings();
+      const listings = await TradesService.getTradeListings(supabase);
       json(res, 200, { success: true, listings });
     } catch (err) {
       json(res, 500, { error: err.message });
@@ -109,7 +103,6 @@ async function handle(req, res, pathname, reqUrl) {
     return true;
   }
 
-  // ── GET /api/trades/detail ─────────────────────────────────────────────────
   if (req.method === 'GET' && pathname === '/api/trades/detail') {
     const tradeId = reqUrl.searchParams.get('id');
     try {
@@ -122,7 +115,7 @@ async function handle(req, res, pathname, reqUrl) {
     return true;
   }
 
-  return false; // not handled
+  return false;
 }
 
 module.exports = { handle };

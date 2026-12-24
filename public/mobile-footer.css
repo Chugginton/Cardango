@@ -58,7 +58,7 @@ img { max-width: 100%; }
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(180deg, rgba(3, 24, 43, .9) 0%, rgba(3, 24, 43, .78) 55%, rgba(3, 24, 43, .94) 100%);
+  background: radial-gradient(circle at top center, rgba(14, 165, 233, 0.14), rgba(5, 13, 26, 0.72) 70%);
 }
 
 .naruto-large-footer .brand-logo-text {

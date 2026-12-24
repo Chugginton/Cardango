@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CARDANGO — Laptop Admin Console</title>
+  <title>CARDANGO — Admin Vault Console</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -38,14 +38,14 @@
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-sky-200">
       <div>
         <div class="inline-flex items-center gap-2 px-3 py-1 bg-slate-900 text-sky-300 text-[11px] font-black rounded-full uppercase tracking-wider mb-2">
-          <span>🛡️ Laptop-Bound Vault Moderator</span>
+          <span>🛡️ Pure PostgreSQL Moderation &amp; Trade Monitor</span>
         </div>
         <h1 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">CARDANGO Admin Console</h1>
-        <p class="text-xs text-slate-500 mt-1">Accept or reject user card uploads and deletion requests. Only this authorized Admin laptop can publish or delete items.</p>
+        <p class="text-xs text-slate-500 mt-1">Works on both Render &amp; Localhost. Approve friend/user card uploads, approve deletion requests, and monitor live trades from Supabase PostgreSQL.</p>
       </div>
       <div class="flex items-center gap-2">
         <button onclick="refreshAdminConsole()" class="px-3.5 py-2 bg-white hover:bg-sky-50 border border-sky-200 text-sky-700 rounded-xl text-xs font-bold shadow-sm transition-all">
-          ↻ Refresh Queue
+          ↻ Refresh Live Data
         </button>
         <button id="adminLockBtn" onclick="lockAdminSession()" class="hidden px-3.5 py-2 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 rounded-xl text-xs font-bold shadow-sm transition-all">
           🔒 Lock Admin
@@ -56,25 +56,34 @@
     <!-- Admin Auth Gate -->
     <section id="adminAuthGate" class="hidden bg-white rounded-3xl p-6 sm:p-8 border border-sky-200 shadow-sm max-w-xl mx-auto space-y-5">
       <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-2xl bg-sky-100 text-sky-700 flex items-center justify-center text-xl">💻</div>
+        <div class="w-11 h-11 rounded-2xl bg-sky-100 text-sky-700 flex items-center justify-center text-xl">🛡️</div>
         <div>
-          <h2 class="text-lg font-black text-slate-900">Authorize This Laptop as Admin</h2>
-          <p class="text-xs text-slate-500">Only your Admin laptop can approve uploads, approve deletions, or delete cards.</p>
+          <h2 class="text-lg font-black text-slate-900">Sign In as CARDANGO Admin</h2>
+          <p class="text-xs text-slate-500">Accessible on Render &amp; localhost. Only you can publish uploads or delete items.</p>
         </div>
       </div>
 
-      <!-- 1-click Local Laptop Claim (shown only when accessed from localhost loopback) -->
-      <div id="localLaptopClaimBox" class="hidden p-4 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-3">
-        <div class="text-xs font-bold text-emerald-900">Local Laptop Detected (127.0.0.1)</div>
-        <p class="text-[11px] text-emerald-700">This request comes directly from your local machine. Click below to authorize this laptop's browser as Admin.</p>
+      <!-- Sign in with Admin Email Account -->
+      <div class="p-4 rounded-2xl bg-sky-50 border border-sky-200 space-y-2.5">
+        <div class="text-xs font-black text-sky-950">Option 1 — Sign In with Your Admin Account</div>
+        <p class="text-[11px] text-sky-800">Sign in using your configured Admin email (<span id="hintAdminEmail" class="font-bold">admin</span>) on Render or localhost to automatically unlock Admin access.</p>
+        <button onclick="openAuthModal('login', 'Sign in with your Admin email to unlock the Admin Console')" class="w-full py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-black text-xs rounded-xl shadow-md transition-all">
+          Sign In with Collector Vault Account
+        </button>
+      </div>
+
+      <!-- 1-click Local Laptop Claim (localhost only) -->
+      <div id="localLaptopClaimBox" class="hidden p-4 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-2.5">
+        <div class="text-xs font-bold text-emerald-900">Option 2 — Local Machine Detected (127.0.0.1)</div>
+        <p class="text-[11px] text-emerald-700">Running locally on your laptop. Unlock Admin access in 1 click.</p>
         <button onclick="claimLocalLaptopAdmin()" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs rounded-xl shadow-md transition-all">
           ⚡ Unlock This Laptop as Admin
         </button>
       </div>
 
-      <!-- Key Login (for Render / live deployments) -->
-      <form onsubmit="loginWithAdminKey(event)" class="space-y-3">
-        <label class="block text-xs font-black uppercase tracking-wider text-slate-700">Or Enter Admin Key (from your .env)</label>
+      <!-- Key Login (Render / any browser) -->
+      <form onsubmit="loginWithAdminKey(event)" class="space-y-2.5 pt-2 border-t border-slate-100">
+        <label class="block text-xs font-black uppercase tracking-wider text-slate-700">Option 3 — Enter Admin Key (from .env / Render)</label>
         <input type="password" id="adminKeyInput" placeholder="Paste ADMIN_KEY..." required class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:border-sky-500" />
         <button type="submit" class="w-full py-2.5 bg-slate-900 hover:bg-sky-600 text-white font-black text-xs rounded-xl shadow-md transition-all">
           Verify Admin Key
@@ -82,14 +91,14 @@
       </form>
     </section>
 
-    <!-- Admin Dashboard (visible when authorized) -->
+    <!-- Admin Dashboard -->
     <div id="adminDashboard" class="hidden space-y-6">
 
       <!-- Status & Diagnostics Bar -->
-      <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-white p-4 rounded-2xl border border-sky-200 shadow-sm">
-          <div class="text-[10px] font-black uppercase text-slate-400">Admin Mode</div>
-          <div id="adminBadgeLabel" class="text-sm font-black text-emerald-600 mt-1">✓ Authorized Laptop</div>
+          <div class="text-[10px] font-black uppercase text-slate-400">Admin Session</div>
+          <div id="adminBadgeLabel" class="text-sm font-black text-emerald-600 mt-1">✓ Authorized Admin</div>
         </div>
         <div class="bg-white p-4 rounded-2xl border border-sky-200 shadow-sm">
           <div class="text-[10px] font-black uppercase text-slate-400">Pending Uploads</div>
@@ -100,31 +109,48 @@
           <div id="statPendingDeletions" class="text-2xl font-black text-rose-600 mt-0.5">0</div>
         </div>
         <div class="bg-white p-4 rounded-2xl border border-sky-200 shadow-sm">
-          <div class="text-[10px] font-black uppercase text-slate-400">Supabase Tables</div>
-          <div id="statSupabaseHealth" class="text-xs font-bold text-slate-700 mt-1.5">Checking...</div>
+          <div class="text-[10px] font-black uppercase text-slate-400">Live Trades</div>
+          <div id="statTotalTrades" class="text-2xl font-black text-emerald-600 mt-0.5">0</div>
         </div>
       </div>
 
+      <!-- PostgreSQL Table Diagnostics -->
+      <section class="bg-white rounded-3xl p-5 border border-sky-200 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-black text-slate-900">🐘 Supabase PostgreSQL Status</h2>
+            <p class="text-[11px] text-slate-500">All site data runs exclusively on PostgreSQL (zero JSON file storage).</p>
+          </div>
+          <span id="statPgSummary" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200">Checking...</span>
+        </div>
+        <div id="statSupabaseHealth" class="flex flex-wrap gap-2 text-xs font-bold"></div>
+      </section>
+
       <!-- Pending Uploads Section -->
       <section class="bg-white rounded-3xl p-5 sm:p-6 border border-sky-200 shadow-sm space-y-4">
-        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-          <div>
-            <h2 class="text-base font-black text-slate-900">📥 Pending Card Uploads (Approval Required)</h2>
-            <p class="text-[11px] text-slate-500">Cards submitted by users stay here until you accept them into the live marketplace.</p>
-          </div>
+        <div class="border-b border-slate-100 pb-3">
+          <h2 class="text-base font-black text-slate-900">📥 Pending Card Uploads (From Friends &amp; Users)</h2>
+          <p class="text-[11px] text-slate-500">Cards submitted by users stay in Supabase <code>moderation_requests</code> until you click Accept &amp; Publish.</p>
         </div>
         <div id="pendingUploadsList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
       </section>
 
       <!-- Pending Deletions Section -->
       <section class="bg-white rounded-3xl p-5 sm:p-6 border border-rose-200 shadow-sm space-y-4">
-        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-          <div>
-            <h2 class="text-base font-black text-slate-900">🗑️ Pending Deletion Requests</h2>
-            <p class="text-[11px] text-slate-500">Cards are only deleted when you accept their deletion request here.</p>
-          </div>
+        <div class="border-b border-slate-100 pb-3">
+          <h2 class="text-base font-black text-slate-900">🗑️ Pending Deletion Requests</h2>
+          <p class="text-[11px] text-slate-500">Items are only removed from PostgreSQL when you accept a deletion request here.</p>
         </div>
         <div id="pendingDeletionsList" class="space-y-3"></div>
+      </section>
+
+      <!-- Live Trades Monitor -->
+      <section class="bg-white rounded-3xl p-5 sm:p-6 border border-emerald-200 shadow-sm space-y-4">
+        <div class="border-b border-slate-100 pb-3">
+          <h2 class="text-base font-black text-slate-900">⚔️ Live Trades Activity Monitor</h2>
+          <p class="text-[11px] text-slate-500">Real-time view of every swap proposal, confirmation, and decline happening across users.</p>
+        </div>
+        <div id="liveTradesMonitorList" class="space-y-2.5 text-xs"></div>
       </section>
 
       <!-- Recent History -->
@@ -137,13 +163,17 @@
 
   </main>
 
+  <footer class="naruto-large-footer mt-12">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-xs text-slate-300">
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-2 pt-2">
+        <div>© 2026 CARDANGO • PostgreSQL Vault</div>
+        <div><a href="marketplace.html" class="hover:underline">Back to Catalog</a></div>
+      </div>
+    </div>
+  </footer>
+
   <script src="app.js"></script>
   <script>
-    function getAdminHeaders() {
-      const token = localStorage.getItem('cardango_admin_token') || '';
-      return token ? { 'X-Admin-Token': token } : {};
-    }
-
     async function refreshAdminConsole() {
       try {
         const res = await fetch(`${API_BASE}/api/admin/status`, { headers: getAdminHeaders() });
@@ -153,31 +183,38 @@
         const dash = document.getElementById('adminDashboard');
         const lockBtn = document.getElementById('adminLockBtn');
         const claimBox = document.getElementById('localLaptopClaimBox');
+        const hintEmail = document.getElementById('hintAdminEmail');
+
+        if (hintEmail && status.adminEmail) hintEmail.textContent = status.adminEmail;
 
         if (!status.isAdmin) {
           gate.classList.remove('hidden');
           dash.classList.add('hidden');
           lockBtn.classList.add('hidden');
-          if (status.canClaimLocalLaptop) {
-            claimBox.classList.remove('hidden');
-          } else {
-            claimBox.classList.add('hidden');
-          }
+          if (status.canClaimLocalLaptop) claimBox.classList.remove('hidden');
+          else claimBox.classList.add('hidden');
           return;
         }
 
         gate.classList.add('hidden');
         dash.classList.remove('hidden');
         lockBtn.classList.remove('hidden');
-        document.getElementById('adminBadgeLabel').textContent = `✓ ${status.adminLabel || 'Authorized Laptop'}`;
+        document.getElementById('adminBadgeLabel').textContent = `✓ ${status.adminLabel || 'Authorized Admin'}`;
 
-        // Render Supabase table diagnostics
+        // Render Supabase PostgreSQL table diagnostics
         const supaEl = document.getElementById('statSupabaseHealth');
+        const sumEl = document.getElementById('statPgSummary');
         if (status.supabase && status.supabase.tables) {
-          const entries = Object.entries(status.supabase.tables).map(([name, info]) =>
-            `<span class="inline-block mr-2 ${info.ok ? 'text-emerald-600' : 'text-amber-600'}">${info.ok ? '●' : '○'} ${name}</span>`
+          const tableEntries = Object.entries(status.supabase.tables);
+          const allOk = tableEntries.every(([, info]) => info.ok);
+          sumEl.textContent = allOk ? 'All PostgreSQL Tables Connected ✓' : 'Run schema_supabase.sql for missing tables';
+          sumEl.className = allOk
+            ? 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200'
+            : 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200';
+
+          supaEl.innerHTML = tableEntries.map(([name, info]) =>
+            `<span class="px-2.5 py-1 rounded-xl border ${info.ok ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'}" title="${info.error || 'Connected'}">${info.ok ? '✓' : '✕'} ${name}</span>`
           ).join('');
-          supaEl.innerHTML = entries;
         }
 
         await loadModerationQueue();
@@ -192,6 +229,7 @@
         const data = await res.json();
         if (!res.ok || !data.token) throw new Error(data.error || 'Could not claim local admin');
         localStorage.setItem('cardango_admin_token', data.token);
+        window.IS_CARDANGO_ADMIN = true;
         showToast('This laptop is now authorized as CARDANGO Admin! 🛡️');
         refreshAdminConsole();
       } catch (err) {
@@ -211,7 +249,8 @@
         const data = await res.json();
         if (!res.ok || !data.token) throw new Error(data.error || 'Invalid Admin Key');
         localStorage.setItem('cardango_admin_token', data.token);
-        showToast('Admin Key verified for this laptop! 🛡️');
+        window.IS_CARDANGO_ADMIN = true;
+        showToast('Admin Key verified! 🛡️');
         refreshAdminConsole();
       } catch (err) {
         showToast(err.message);
@@ -220,86 +259,116 @@
 
     function lockAdminSession() {
       localStorage.removeItem('cardango_admin_token');
+      window.IS_CARDANGO_ADMIN = false;
       showToast('Admin session locked.');
       refreshAdminConsole();
     }
 
     async function loadModerationQueue() {
-      const res = await fetch(`${API_BASE}/api/admin/queue`, { headers: getAdminHeaders() });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to load queue');
-
-      const uploads = data.pendingUploads || [];
-      const deletions = data.pendingDeletions || [];
-      const history = data.history || [];
-
-      document.getElementById('statPendingUploads').textContent = uploads.length;
-      document.getElementById('statPendingDeletions').textContent = deletions.length;
-
       const uploadsEl = document.getElementById('pendingUploadsList');
-      if (uploads.length === 0) {
-        uploadsEl.innerHTML = `<div class="col-span-full text-center py-8 text-xs font-semibold text-slate-400">No pending card uploads waiting for review.</div>`;
-      } else {
-        uploadsEl.innerHTML = uploads.map(req => {
-          const p = req.payload || {};
-          return `
+      const deletionsEl = document.getElementById('pendingDeletionsList');
+      const tradesEl = document.getElementById('liveTradesMonitorList');
+      const histEl = document.getElementById('moderationHistoryList');
+
+      try {
+        const res = await fetch(`${API_BASE}/api/admin/queue`, { headers: getAdminHeaders() });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to load queue');
+
+        const uploads = data.pendingUploads || [];
+        const deletions = data.pendingDeletions || [];
+        const history = data.history || [];
+        const trades = data.recentTrades || [];
+
+        document.getElementById('statPendingUploads').textContent = uploads.length;
+        document.getElementById('statPendingDeletions').textContent = deletions.length;
+        document.getElementById('statTotalTrades').textContent = trades.length;
+
+        if (uploads.length === 0) {
+          uploadsEl.innerHTML = `<div class="col-span-full text-center py-8 text-xs font-semibold text-slate-400">No pending card uploads waiting in Supabase.</div>`;
+        } else {
+          uploadsEl.innerHTML = uploads.map(req => `
             <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex gap-4 items-start">
-              <img src="${normalizeCardImage(p.image_url)}" alt="${req.card_title}" class="w-20 h-28 object-cover rounded-xl border border-slate-300 bg-white flex-shrink-0" />
+              <img src="${normalizeCardImage(req.image_url)}" alt="${req.card_title}" class="w-20 h-28 object-cover rounded-xl border border-slate-300 bg-white flex-shrink-0" />
               <div class="flex-1 min-w-0 space-y-1.5">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="px-2 py-0.5 bg-sky-100 text-sky-800 rounded-full text-[10px] font-black uppercase">${req.category}</span>
-                  ${p.is_spotlight ? '<span class="px-2 py-0.5 bg-slate-900 text-cyan-300 rounded-full text-[10px] font-bold">ASCII Cover</span>' : ''}
-                  ${p.is_in_trade ? '<span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-full text-[10px] font-bold">Trade Wheel</span>' : ''}
+                  ${req.is_spotlight ? '<span class="px-2 py-0.5 bg-slate-900 text-cyan-300 rounded-full text-[10px] font-bold">ASCII Cover</span>' : ''}
+                  ${req.is_in_trade ? '<span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-full text-[10px] font-bold">Trade Wheel</span>' : ''}
                 </div>
                 <div class="text-sm font-black text-slate-900 truncate">${req.card_title}</div>
-                <div class="text-xs font-extrabold text-sky-600">${formatINR(p.price_usd || 0)} <span class="text-slate-400 font-semibold">(${p.price_eth || 0} ETH)</span></div>
-                <div class="text-[11px] text-slate-500 line-clamp-2">${p.description || ''}</div>
-                <div class="text-[10px] text-slate-400">Submitted by <strong>${req.requested_by_name}</strong> (${req.requested_by_email || 'collector'})</div>
+                <div class="text-xs font-extrabold text-sky-600">${formatINR(req.price_usd || 0)} <span class="text-slate-400 font-semibold">(${req.price_eth || 0} ETH)</span></div>
+                <div class="text-[11px] text-slate-500 line-clamp-2">${req.description || ''}</div>
+                <div class="text-[10px] text-slate-400">By <strong>${req.requested_by_name}</strong> (${req.requested_by_email || 'collector'})</div>
                 <div class="flex gap-2 pt-1.5">
                   <button onclick="approveUpload('${req.id}')" class="flex-1 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black rounded-xl shadow-sm transition-all">✓ Accept &amp; Publish</button>
                   <button onclick="rejectUpload('${req.id}')" class="px-3 py-2 bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-xs font-bold rounded-xl transition-all">✕ Reject</button>
                 </div>
               </div>
             </div>
-          `;
-        }).join('');
-      }
+          `).join('');
+        }
 
-      const deletionsEl = document.getElementById('pendingDeletionsList');
-      if (deletions.length === 0) {
-        deletionsEl.innerHTML = `<div class="text-center py-8 text-xs font-semibold text-slate-400">No pending deletion requests.</div>`;
-      } else {
-        deletionsEl.innerHTML = deletions.map(req => `
-          <div class="p-4 rounded-2xl bg-rose-50/50 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="space-y-1">
-              <div class="flex items-center gap-2">
-                <span class="px-2 py-0.5 bg-rose-100 text-rose-700 rounded-full text-[10px] font-black uppercase">Delete Request</span>
-                <span class="text-xs font-bold text-slate-500">ID: ${req.card_id || 'By Title'}</span>
+        if (deletions.length === 0) {
+          deletionsEl.innerHTML = `<div class="text-center py-8 text-xs font-semibold text-slate-400">No pending deletion requests.</div>`;
+        } else {
+          deletionsEl.innerHTML = deletions.map(req => `
+            <div class="p-4 rounded-2xl bg-rose-50/50 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="space-y-1">
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 bg-rose-100 text-rose-700 rounded-full text-[10px] font-black uppercase">Delete Request</span>
+                  <span class="text-xs font-bold text-slate-500">ID: ${req.card_id || 'By Title'}</span>
+                </div>
+                <div class="text-sm font-black text-slate-900">${req.card_title}</div>
+                <div class="text-[11px] text-slate-600">Reason: ${req.reason || 'No reason specified'} • Requested by <strong>${req.requested_by_name}</strong></div>
               </div>
-              <div class="text-sm font-black text-slate-900">${req.card_title}</div>
-              <div class="text-[11px] text-slate-600">Reason: ${req.reason || 'No reason specified'} • Requested by <strong>${req.requested_by_name}</strong></div>
+              <div class="flex gap-2 flex-shrink-0">
+                <button onclick="approveDeletion('${req.id}')" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-black rounded-xl shadow-sm transition-all">✓ Accept &amp; Delete</button>
+                <button onclick="rejectDeletion('${req.id}')" class="px-4 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold rounded-xl transition-all">Keep Card</button>
+              </div>
             </div>
-            <div class="flex gap-2 flex-shrink-0">
-              <button onclick="approveDeletion('${req.id}')" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-black rounded-xl shadow-sm transition-all">✓ Accept &amp; Delete</button>
-              <button onclick="rejectDeletion('${req.id}')" class="px-4 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold rounded-xl transition-all">Keep Card</button>
-            </div>
-          </div>
-        `).join('');
-      }
+          `).join('');
+        }
 
-      const histEl = document.getElementById('moderationHistoryList');
-      if (history.length === 0) {
-        histEl.innerHTML = `<div class="text-slate-400">No moderation decisions recorded yet.</div>`;
-      } else {
-        histEl.innerHTML = history.map(h => `
-          <div class="flex items-center justify-between py-2 border-b border-slate-100 last:border-0">
-            <div>
-              <span class="font-bold uppercase text-[10px] px-2 py-0.5 rounded-full mr-2 ${h.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}">${h.request_type} • ${h.status}</span>
-              <span class="font-bold text-slate-800">${h.card_title}</span>
+        if (trades.length === 0) {
+          tradesEl.innerHTML = `<div class="text-center py-6 text-slate-400 font-semibold">No trades recorded in Supabase yet.</div>`;
+        } else {
+          tradesEl.innerHTML = trades.map(t => {
+            const badge = t.status === 'confirmed'
+              ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-black text-[10px]">CONFIRMED</span>'
+              : (t.status === 'declined'
+                ? '<span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 font-black text-[10px]">DECLINED</span>'
+                : '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-black text-[10px]">PENDING</span>');
+            return `
+              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <div class="font-bold text-slate-900">${t.proposer_name} (${t.proposer_email}) → ${t.owner_name} (${t.owner_email})</div>
+                  <div class="text-[11px] text-slate-600">Offered: <strong>${t.offered_card_title}</strong> ⇄ Target: <strong>${t.target_card_title}</strong></div>
+                </div>
+                <div class="flex items-center gap-2">
+                  ${badge}
+                  <span class="text-[10px] text-slate-400">${t.created_at ? new Date(t.created_at).toLocaleString() : ''}</span>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        if (history.length === 0) {
+          histEl.innerHTML = `<div class="text-slate-400">No moderation decisions recorded yet.</div>`;
+        } else {
+          histEl.innerHTML = history.map(h => `
+            <div class="flex items-center justify-between py-2 border-b border-slate-100 last:border-0">
+              <div>
+                <span class="font-bold uppercase text-[10px] px-2 py-0.5 rounded-full mr-2 ${h.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}">${h.request_type} • ${h.status}</span>
+                <span class="font-bold text-slate-800">${h.card_title}</span>
+              </div>
+              <span class="text-[10px] text-slate-400">${h.reviewed_at ? new Date(h.reviewed_at).toLocaleString() : ''}</span>
             </div>
-            <span class="text-[10px] text-slate-400">${h.reviewed_at ? new Date(h.reviewed_at).toLocaleString() : ''}</span>
-          </div>
-        `).join('');
+          `).join('');
+        }
+      } catch (err) {
+        uploadsEl.innerHTML = `<div class="col-span-full p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 font-semibold">⚠️ ${err.message}</div>`;
       }
     }
 
@@ -336,7 +405,7 @@
         const res = await fetch(`${API_BASE}/api/admin/deletions/${encodeURIComponent(id)}/approve`, { method: 'POST', headers: getAdminHeaders() });
         const data = await res.json();
         if (!res.ok || !data.success) throw new Error(data.error || 'Deletion approval failed');
-        showToast(`Deleted "${data.deletedTitle}" from catalog.`);
+        showToast(`Deleted "${data.deletedTitle}" from Supabase.`);
         loadModerationQueue();
       } catch (err) {
         showToast('Error: ' + err.message);
@@ -356,6 +425,7 @@
     }
 
     document.addEventListener('DOMContentLoaded', refreshAdminConsole);
+    document.addEventListener('cardango_auth_change', refreshAdminConsole);
   </script>
 </body>
 </html>

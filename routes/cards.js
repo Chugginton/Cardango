@@ -1,90 +1,68 @@
 /**
  * routes/cards.js
- * Card catalog, upload submission, and deletion request routes:
- *   GET    /api/cards
- *   GET    /api/cards/pending   (public list of pending status summaries, optional filter by email)
- *   POST   /api/upload-image
- *   POST   /api/upload-image-url
- *   POST   /api/cards           (submits card into Pending Approval Queue)
- *   POST   /api/cards/:id/request-delete  (submits deletion request for Admin approval)
- *   DELETE /api/cards/:id       (ADMIN ONLY)
- *   POST   /api/cards/delete-by-title     (ADMIN ONLY)
+ * Pure PostgreSQL (Supabase) card catalog, upload submission, and deletion request routes.
+ * Sends instant Admin email notifications when a user submits an upload or deletion request.
  */
 
 const supabase = require('../lib/supabase');
 const { uploadBase64ToSupabase, downloadAndUploadUrlToSupabase } = require('../lib/storage');
 const { readBody, json } = require('../lib/middleware');
 const { getAdminFromRequest } = require('../lib/admin');
+const { sendAdminNotification } = require('../lib/mailer');
 const ModerationStore = require('../lib/moderation');
 const { deletePublishedCard } = require('../lib/card_publisher');
 
 const VALID_CATEGORIES = ['dev', 'pokemon', 'anime', 'cricket', 'football', 'supercars'];
 const MAX_PAYLOAD_SIZE = 10 * 1024 * 1024; // 10 MB
 
+function getBaseUrl(req) {
+  const protocol = req.headers['x-forwarded-proto'] || 'http';
+  const host = req.headers['host'] || `localhost:${process.env.PORT || 3000}`;
+  return `${protocol}://${host}`;
+}
+
 async function handle(req, res, pathname, reqUrl) {
-  // ── GET /api/cards ────────────────────────────────────────────────────────
+  // ── GET /api/cards (Pure Supabase PostgreSQL) ─────────────────────────────
   if (req.method === 'GET' && pathname === '/api/cards') {
     const category   = reqUrl.searchParams.get('category');
-    const search     = (reqUrl.searchParams.get('search') || '').trim().toLowerCase();
+    const search     = (reqUrl.searchParams.get('search') || '').trim();
     const inCarousel = reqUrl.searchParams.get('carousel') === 'true';
 
-    let dbRows = [];
-    let supabaseNotice = null;
     try {
       let query = supabase.from('cards').select('*').order('id', { ascending: true });
-      if (category && category !== 'all') query = query.eq('category', category);
-      if (inCarousel)                     query = query.eq('is_in_carousel', true);
-      if (search)                         query = query.ilike('title', `%${search}%`);
+      if (category && category !== 'all') {
+        if (category === 'sports') {
+          query = query.in('category', ['cricket', 'football']);
+        } else {
+          query = query.eq('category', category);
+        }
+      }
+      if (inCarousel) query = query.eq('is_in_carousel', true);
+      if (search)     query = query.ilike('title', `%${search}%`);
 
       const { data, error } = await query;
       if (error) throw error;
-      dbRows = Array.isArray(data) ? data : [];
+      json(res, 200, data || []);
     } catch (err) {
-      supabaseNotice = err.message;
-      console.warn('[Cards] Supabase fetch notice (using fallback cache):', err.message);
+      json(res, 500, { error: 'Supabase PostgreSQL error: ' + err.message });
     }
-
-    // Merge fallback approved cards (if any were approved while Supabase was unreachable)
-    const fallbackRows = ModerationStore.readFallbackCards().filter(c => {
-      if (category && category !== 'all' && c.category !== category) return false;
-      if (inCarousel && !c.is_in_carousel) return false;
-      if (search && !(c.title || '').toLowerCase().includes(search)) return false;
-      return true;
-    });
-
-    const seenTitles = new Set(dbRows.map(r => (r.title || '').toLowerCase().trim()));
-    const merged = [...dbRows];
-    for (const fc of fallbackRows) {
-      const key = (fc.title || '').toLowerCase().trim();
-      if (!seenTitles.has(key)) {
-        merged.push(fc);
-        seenTitles.add(key);
-      }
-    }
-
-    if (supabaseNotice) {
-      res.setHeader('X-Supabase-Notice', supabaseNotice.slice(0, 120));
-    }
-    json(res, 200, merged);
     return true;
   }
 
-  // ── GET /api/cards/pending (user-visible moderation status list) ──────────
+  // ── GET /api/cards/pending (public summary of pending moderation items) ───
   if (req.method === 'GET' && pathname === '/api/cards/pending') {
     try {
-      const all = await ModerationStore.listRequests(supabase);
-      const pending = all
-        .filter(r => r.status === 'pending')
-        .map(r => ({
-          id: r.id,
-          request_type: r.request_type,
-          status: r.status,
-          card_id: r.card_id,
-          card_title: r.card_title,
-          category: r.category,
-          requested_by_name: r.requested_by_name,
-          created_at: r.created_at
-        }));
+      const all = await ModerationStore.listRequests(supabase, { status: 'pending' });
+      const pending = all.map(r => ({
+        id: r.id,
+        request_type: r.request_type,
+        status: r.status,
+        card_id: r.card_id,
+        card_title: r.card_title,
+        category: r.category,
+        requested_by_name: r.requested_by_name,
+        created_at: r.created_at
+      }));
       json(res, 200, { success: true, pending });
     } catch (err) {
       json(res, 500, { error: err.message });
@@ -92,7 +70,7 @@ async function handle(req, res, pathname, reqUrl) {
     return true;
   }
 
-  // ── POST /api/upload-image (base64) ───────────────────────────────────────
+  // ── POST /api/upload-image (base64 -> Supabase Storage) ───────────────────
   if (req.method === 'POST' && pathname === '/api/upload-image') {
     try {
       const payload  = JSON.parse(await readBody(req));
@@ -105,7 +83,7 @@ async function handle(req, res, pathname, reqUrl) {
     return true;
   }
 
-  // ── POST /api/upload-image-url (remote URL caching) ───────────────────────
+  // ── POST /api/upload-image-url (remote URL -> Supabase Storage) ───────────
   if (req.method === 'POST' && pathname === '/api/upload-image-url') {
     try {
       const payload = JSON.parse(await readBody(req));
@@ -118,7 +96,7 @@ async function handle(req, res, pathname, reqUrl) {
     return true;
   }
 
-  // ── POST /api/cards (Submit card for Admin Approval) ──────────────────────
+  // ── POST /api/cards (Submit card to Supabase moderation_requests queue) ────
   if (req.method === 'POST' && pathname === '/api/cards') {
     let body = '';
     await new Promise((resolve, reject) => {
@@ -145,7 +123,6 @@ async function handle(req, res, pathname, reqUrl) {
       }
 
       const rawCategory = (cardData.category || '').toLowerCase().trim();
-
       if (!cardData.title || !rawCategory || cardData.price_usd == null || !cardData.image_url) {
         json(res, 400, { error: 'Missing required fields: title, category, price_usd, image_url' }); return true;
       }
@@ -162,7 +139,6 @@ async function handle(req, res, pathname, reqUrl) {
         ? Number(cardData.price_eth)
         : Number((priceInr / (83 * 2800)).toFixed(6));
 
-      // Cache/upload image to Supabase Storage (or keep raw URL fallback)
       let finalImageUrl = cardData.image_url;
       try {
         if (finalImageUrl.startsWith('data:image/')) {
@@ -202,11 +178,23 @@ async function handle(req, res, pathname, reqUrl) {
         requested_by_email: pendingPayload.owner_email
       });
 
+      const baseUrl = getBaseUrl(req);
+      sendAdminNotification({
+        subject: `📥 New Card Upload Waiting Approval: ${pendingPayload.title}`,
+        heading: 'New Card Submitted for Approval',
+        bodyHtml: `
+          <p><strong>${pendingPayload.owner_name}</strong> (${pendingPayload.owner_email}) submitted a card into <strong>${pendingPayload.category.toUpperCase()}</strong>.</p>
+          <p><strong>Card:</strong> ${pendingPayload.title}<br><strong>Price:</strong> ₹${priceInr.toLocaleString('en-IN')}<br><strong>Request ID:</strong> <code>${request.id}</code></p>
+        `,
+        actionUrl: `${baseUrl}/admin.html`,
+        actionLabel: 'Review & Accept in Admin Console'
+      });
+
       json(res, 202, {
         success: true,
         pendingApproval: true,
         request,
-        message: 'Card submitted to moderation queue. It will go live once the Admin accepts it.'
+        message: 'Card submitted to Supabase moderation queue. It will go live once the Admin accepts it.'
       });
     } catch (err) {
       console.error('POST /api/cards error:', err);
@@ -215,7 +203,7 @@ async function handle(req, res, pathname, reqUrl) {
     return true;
   }
 
-  // ── POST /api/cards/:id/request-delete (Submit Deletion Request) ──────────
+  // ── POST /api/cards/:id/request-delete ────────────────────────────────────
   const reqDelMatch = pathname.match(/^\/api\/cards\/([^/]+)\/request-delete$/);
   if (req.method === 'POST' && reqDelMatch) {
     const cardId = decodeURIComponent(reqDelMatch[1]).trim();
@@ -227,16 +215,28 @@ async function handle(req, res, pathname, reqUrl) {
         card_id: /^\d+$/.test(cardId) ? Number(cardId) : null,
         card_title: body.title || `Card #${cardId}`,
         category: body.category || '',
-        payload: { cardId, title: body.title || '', category: body.category || '' },
         reason: body.reason || 'Collector requested removal',
         requested_by_name: body.requested_by_name || 'Collector',
         requested_by_email: body.requested_by_email || ''
       });
+
+      const baseUrl = getBaseUrl(req);
+      sendAdminNotification({
+        subject: `🗑️ Card Deletion Requested: ${request.card_title}`,
+        heading: 'Card Deletion Request Waiting Approval',
+        bodyHtml: `
+          <p><strong>${request.requested_by_name}</strong> requested deleting <strong>${request.card_title}</strong>.</p>
+          <p><strong>Reason:</strong> ${request.reason}<br><strong>Request ID:</strong> <code>${request.id}</code></p>
+        `,
+        actionUrl: `${baseUrl}/admin.html`,
+        actionLabel: 'Accept or Reject Deletion'
+      });
+
       json(res, 202, {
         success: true,
         pendingDeletion: true,
         request,
-        message: 'Deletion request sent to Admin. The card will only be deleted after Admin approval.'
+        message: 'Deletion request saved to Supabase. Only Admin can approve removal.'
       });
     } catch (err) {
       json(res, 500, { error: err.message });
@@ -282,7 +282,7 @@ async function handle(req, res, pathname, reqUrl) {
     return true;
   }
 
-  return false; // not handled
+  return false;
 }
 
 module.exports = { handle };
