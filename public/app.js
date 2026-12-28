@@ -178,12 +178,26 @@ try {
 } catch (e) {}
 
 const CATEGORY_STYLE_MAP = {
-  pokemon: { badgeColor: 'bg-amber-100 text-amber-800 border-amber-300', cardAccent: 'border-amber-500', label: 'POKÉMON CARD' },
-  anime: { badgeColor: 'bg-purple-100 text-purple-800 border-purple-300', cardAccent: 'border-purple-500', label: 'ANIME CARD' },
-  football: { badgeColor: 'bg-emerald-100 text-emerald-800 border-emerald-300', cardAccent: 'border-emerald-500', label: 'FOOTBALL CARD' },
-  cricket: { badgeColor: 'bg-sky-100 text-sky-800 border-sky-300', cardAccent: 'border-sky-500', label: 'CRICKET CARD' },
-  dev: { badgeColor: 'bg-indigo-100 text-indigo-800 border-indigo-300', cardAccent: 'border-indigo-500', label: 'DEV CARD' },
-  supercars: { badgeColor: 'bg-rose-100 text-rose-800 border-rose-300', cardAccent: 'border-rose-500', label: 'SUPERCAR SLAB' }
+  pokemon:        { badgeColor: 'bg-amber-100 text-amber-800 border-amber-300',     cardAccent: 'border-amber-500',   label: 'POKÉMON CARD' },
+  anime:          { badgeColor: 'bg-purple-100 text-purple-800 border-purple-300',  cardAccent: 'border-purple-500',  label: 'ANIME CARD' },
+  football:       { badgeColor: 'bg-emerald-100 text-emerald-800 border-emerald-300', cardAccent: 'border-emerald-500', label: 'FOOTBALL CARD' },
+  cricket:        { badgeColor: 'bg-sky-100 text-sky-800 border-sky-300',           cardAccent: 'border-sky-500',     label: 'CRICKET CARD' },
+  dev:            { badgeColor: 'bg-indigo-100 text-indigo-800 border-indigo-300',  cardAccent: 'border-indigo-500',  label: 'DEV CARD' },
+  supercars:      { badgeColor: 'bg-rose-100 text-rose-800 border-rose-300',        cardAccent: 'border-rose-500',    label: 'CARS & SUPERCARS' },
+  bikes:          { badgeColor: 'bg-orange-100 text-orange-800 border-orange-300',  cardAccent: 'border-orange-500',  label: 'BIKE & SUPERBIKE' },
+  f1:             { badgeColor: 'bg-red-100 text-red-800 border-red-300',           cardAccent: 'border-red-500',     label: 'F1 MOTORSPORT' },
+  'pack-10':      { badgeColor: 'bg-cyan-100 text-cyan-800 border-cyan-300',        cardAccent: 'border-cyan-500',    label: 'PACK OF 10' },
+  'pack-20':      { badgeColor: 'bg-teal-100 text-teal-800 border-teal-300',        cardAccent: 'border-teal-500',    label: 'PACK OF 20' },
+  'booster-box':  { badgeColor: 'bg-violet-100 text-violet-800 border-violet-300',  cardAccent: 'border-violet-500',  label: 'BOOSTER BOX' },
+  'mystery-box':  { badgeColor: 'bg-fuchsia-100 text-fuchsia-800 border-fuchsia-300', cardAccent: 'border-fuchsia-500', label: 'MYSTERY BOX' },
+  'starter-deck': { badgeColor: 'bg-lime-100 text-lime-800 border-lime-300',        cardAccent: 'border-lime-500',    label: 'STARTER DECK' },
+  tcg:            { badgeColor: 'bg-blue-100 text-blue-800 border-blue-300',        cardAccent: 'border-blue-500',    label: 'TCG CLASSIC' },
+  marvel:         { badgeColor: 'bg-red-100 text-red-800 border-red-300',           cardAccent: 'border-red-500',     label: 'MARVEL & COMICS' },
+  gaming:         { badgeColor: 'bg-emerald-100 text-emerald-800 border-emerald-300', cardAccent: 'border-emerald-500', label: 'GAMING & ESPORTS' },
+  graded:         { badgeColor: 'bg-amber-100 text-amber-900 border-amber-400',     cardAccent: 'border-amber-500',   label: 'PSA GRADED SLAB' },
+  limited:        { badgeColor: 'bg-yellow-100 text-yellow-900 border-yellow-400',  cardAccent: 'border-yellow-500',  label: 'LIMITED EDITION' },
+  vintage:        { badgeColor: 'bg-stone-200 text-stone-800 border-stone-400',     cardAccent: 'border-stone-500',   label: 'VINTAGE SLAB' },
+  hentai:         { badgeColor: 'bg-pink-100 text-pink-800 border-pink-300',        cardAccent: 'border-pink-500',    label: 'HENTAI (18+)' }
 };
 
 let backendCardsLoaded = false;
@@ -629,9 +643,42 @@ function getAsciiPatternForCard(card) {
       '   ║ 1100 • ░▒▓▒░ • 01 ║  ',
       '   ╚═══════════════════╝  ',
       '  · : • ░ ▒ ▓ ▒ ░ • : ·  '
+    ].join('\n'),
+    bikes: [
+      '  · : • ░ ▒ ▓ ▒ ░ • : ·  ',
+      '      ╭─═─╮    ╱╲        ',
+      '   ( ◎ )═══════( ◎ )     ',
+      '   ░ SUPERBIKE // 1000 ░ ',
+      '  · : • ░ ▒ ▓ ▒ ░ • : ·  '
+    ].join('\n'),
+    'pack-10': [
+      '  · : • ░ ▒ ▓ ▒ ░ • : ·  ',
+      '   ┌─────────────────┐   ',
+      '   │  ▒ SEALED 10x ▒ │   ',
+      '   │  ◆ BOOSTER PACK │   ',
+      '   └─────────────────┘   ',
+      '  · : • ░ ▒ ▓ ▒ ░ • : ·  '
+    ].join('\n'),
+    'booster-box': [
+      '  · : • ░ ▒ ▓ ▒ ░ • : ·  ',
+      '   ╔═════════════════╗   ',
+      '   ║ SEALED DISPLAY  ║   ',
+      '   ║   ◆ 36 PACKS ◆  ║   ',
+      '   ╚═════════════════╝   ',
+      '  · : • ░ ▒ ▓ ▒ ░ • : ·  '
+    ].join('\n'),
+    hentai: [
+      '  · : • ░ ▒ ▓ ▒ ░ • : ·  ',
+      '   ┌─────────────────┐   ',
+      '   │  ✦ 18+ SEALED ✦ │   ',
+      '   │  ◈ PRIVATE VAULT│   ',
+      '   └─────────────────┘   ',
+      '  · : • ░ ▒ ▓ ▒ ░ • : ·  '
     ].join('\n')
   };
-  return patterns[cat] || patterns.dev;
+  if (patterns[cat]) return patterns[cat];
+  if (['pack-20', 'mystery-box', 'starter-deck'].includes(cat)) return patterns['pack-10'];
+  return patterns.dev;
 }
 
 function revealAsciiCard(cardId, e) {
@@ -655,7 +702,12 @@ function renderMarketplaceGrid() {
 
   const filtered = CARDS_DATA.filter(card => {
     // 1. Category Filter
-    const matchesCategory = activeCategory === 'all' || card.category === activeCategory || (activeCategory === 'sports' && (card.category === 'cricket' || card.category === 'football'));
+    const matchesCategory =
+      activeCategory === 'all' ||
+      card.category === activeCategory ||
+      (activeCategory === 'sports' && ['cricket', 'football', 'f1'].includes(card.category)) ||
+      (activeCategory === 'packs' && ['pack-10', 'pack-20', 'booster-box', 'mystery-box', 'starter-deck'].includes(card.category)) ||
+      (activeCategory === 'vehicles' && ['supercars', 'bikes', 'f1'].includes(card.category));
     
     // 2. Search Query Filter
     const matchesSearch = !searchQuery ||
@@ -1076,36 +1128,48 @@ function init3DTilt() {
   });
 }
 
+function syncCategoryFilterControls(cat) {
+  const targetCat = cat || 'all';
+  const dropdown = document.getElementById('catalogCategorySelect');
+  if (dropdown) {
+    const hasOpt = Array.from(dropdown.options).some(o => o.value === targetCat);
+    dropdown.value = hasOpt ? targetCat : 'all';
+  }
+  document.querySelectorAll('[data-category-filter]').forEach(b => {
+    const bCat = b.getAttribute('data-category-filter');
+    if (bCat === targetCat) {
+      b.classList.remove('bg-slate-50', 'text-slate-700', 'bg-white');
+      b.classList.add('bg-sky-600', 'text-white');
+    } else {
+      b.classList.remove('bg-sky-600', 'text-white');
+      b.classList.add('bg-slate-50', 'text-slate-700');
+    }
+  });
+}
+
 // Event Listeners
 function setupEventListeners() {
-  // Category Filter
+  // E-Commerce Category Dropdown Filter
+  const categorySelect = document.getElementById('catalogCategorySelect');
+  if (categorySelect) {
+    categorySelect.addEventListener('change', () => {
+      activeCategory = categorySelect.value || 'all';
+      syncCategoryFilterControls(activeCategory);
+      renderMarketplaceGrid();
+    });
+  }
+
+  // Category Quick-Filter Pills
   document.querySelectorAll('[data-category-filter]').forEach(btn => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('[data-category-filter]').forEach(b => {
-        b.classList.remove('bg-sky-600', 'text-white');
-        b.classList.add('bg-slate-50', 'text-slate-700');
-      });
-      btn.classList.remove('bg-slate-50', 'text-slate-700');
-      btn.classList.add('bg-sky-600', 'text-white');
-
-      activeCategory = btn.getAttribute('data-category-filter');
+      activeCategory = btn.getAttribute('data-category-filter') || 'all';
+      syncCategoryFilterControls(activeCategory);
       renderMarketplaceGrid();
     });
   });
 
-  // Sync initial active button based on activeCategory (e.g. from World Map)
-  if (activeCategory && activeCategory !== 'all') {
-    document.querySelectorAll('[data-category-filter]').forEach(b => {
-      const bCat = b.getAttribute('data-category-filter');
-      if (bCat === activeCategory) {
-        b.classList.remove('bg-slate-50', 'text-slate-700', 'bg-white');
-        b.classList.add('bg-sky-600', 'text-white');
-      } else {
-        b.classList.remove('bg-sky-600', 'text-white');
-        b.classList.add('bg-slate-50', 'text-slate-700');
-      }
-    });
-  }
+  // Sync initial controls based on activeCategory (e.g. from World Map URL param)
+  syncCategoryFilterControls(activeCategory || 'all');
 
   // Price Slider Listener
   const priceSlider = document.getElementById('priceRangeSlider');
@@ -1257,6 +1321,7 @@ function resetAllFilters() {
   };
 
   resetGroup('[data-category-filter]');
+  syncCategoryFilterControls('all');
   resetGroup('[data-price-filter]');
   resetGroup('[data-eth-filter]');
   resetGroup('[data-rarity-filter]');

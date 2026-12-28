@@ -127,16 +127,38 @@
 
             <!-- 2. Category Row -->
             <div>
-              <label class="block text-xs font-black uppercase tracking-wider text-slate-700 mb-1.5">
+              <label for="inputCategory" class="block text-xs font-black uppercase tracking-wider text-slate-700 mb-1.5">
                 Category <span class="text-red-500">*</span>
               </label>
-              <select id="inputCategory" required class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:border-sky-500 focus:bg-white shadow-sm transition-all" onchange="updateLivePreview()">
-                <option value="dev">Dev Cards</option>
-                <option value="pokemon">Pokémon Cards</option>
-                <option value="anime">Anime Cards</option>
-                <option value="cricket">Cricket Cards</option>
-                <option value="football" selected>Football Cards</option>
-                <option value="supercars">Supercar Slabs</option>
+              <select id="inputCategory" name="category" required class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:border-sky-500 focus:bg-white shadow-sm transition-all" onchange="updateLivePreview()">
+                <optgroup label="Packs &amp; Sealed Boxes">
+                  <option value="pack-10">📦 Pack of 10 Cards</option>
+                  <option value="pack-20">📦 Pack of 20 Cards</option>
+                  <option value="booster-box">🎁 Sealed Booster Box</option>
+                  <option value="mystery-box">🎲 Mystery Card Box</option>
+                  <option value="starter-deck">🃏 Starter Deck Box</option>
+                </optgroup>
+                <optgroup label="Cars, Bikes &amp; Sports">
+                  <option value="supercars">🏎️ Cars &amp; Supercars</option>
+                  <option value="bikes">🏍️ Bike &amp; Superbike Cards</option>
+                  <option value="f1">🏁 F1 &amp; Motorsport Cards</option>
+                  <option value="cricket">🏏 Cricket Cards</option>
+                  <option value="football" selected>⚽ Football Cards</option>
+                </optgroup>
+                <optgroup label="Anime, TCG &amp; Tech">
+                  <option value="pokemon">⚡ Pokémon Cards</option>
+                  <option value="anime">⛩️ Anime &amp; Manga Cards</option>
+                  <option value="dev">💻 Dev &amp; Tech Cards</option>
+                  <option value="tcg">🎴 Yu-Gi-Oh! / MTG / TCG</option>
+                  <option value="marvel">🦸 Marvel &amp; Comics Cards</option>
+                  <option value="gaming">🎮 Gaming &amp; Esports Cards</option>
+                </optgroup>
+                <optgroup label="Special, Rare &amp; Vault">
+                  <option value="graded">💎 PSA / Graded Slabs</option>
+                  <option value="limited">✨ Limited Edition &amp; Signed</option>
+                  <option value="vintage">🕰️ Vintage &amp; Retro Cards</option>
+                  <option value="hentai">🔞 Hentai Cards (18+)</option>
+                </optgroup>
               </select>
             </div>
 
@@ -171,9 +193,9 @@
                 </label>
                 <!-- Mode Switcher Tabs -->
                 <div class="flex items-center gap-2">
-                <button type="button" onclick="triggerCameraCapture()" class="px-2.5 py-1 bg-sky-50 hover:bg-sky-100 text-sky-700 rounded-lg text-[11px] font-extrabold border border-sky-300 transition-all flex items-center gap-1 shadow-sm active:scale-95">
-                  
-                  <span>Take Photo</span>
+                <button type="button" onclick="triggerCameraCapture()" class="px-3 py-1 bg-sky-600 hover:bg-sky-700 text-white rounded-lg text-[11px] font-extrabold border border-sky-700 transition-all flex items-center gap-1.5 shadow-sm active:scale-95" title="Open Live Camera to photograph your original card">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><circle cx="12" cy="13" r="3" stroke-width="2"/></svg>
+                  <span>Live Camera</span>
                 </button>
                 <div class="inline-flex p-0.5 bg-slate-100 rounded-lg text-[11px] font-bold border border-slate-200">
                   <button type="button" id="tabUploadFile" onclick="switchImageTab('file')" class="px-2.5 py-1 rounded-md bg-white text-sky-600 shadow-sm transition-all flex items-center gap-1">
@@ -457,18 +479,203 @@
     </div>
   </div>
 
+  <!-- LIVE CAMERA CAPTURE MODAL DIALOG -->
+  <dialog id="cameraCaptureDialog" closedby="any" aria-labelledby="cameraDialogTitle" class="p-0 rounded-3xl shadow-2xl border border-sky-200 max-w-lg w-[94vw] bg-white overflow-hidden m-auto">
+    <div class="px-5 py-4 border-b border-sky-100 flex items-center justify-between bg-slate-900 text-white">
+      <div>
+        <h1 id="cameraDialogTitle" class="text-sm font-black tracking-tight flex items-center gap-2">
+          <span>📷 Original Card Live Camera</span>
+        </h1>
+        <p class="text-[11px] text-sky-200 font-medium">Align your physical card or pack inside the frame</p>
+      </div>
+      <button type="button" onclick="closeCameraDialog()" class="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors" aria-label="Close camera">✕</button>
+    </div>
+
+    <div class="p-4 sm:p-5 space-y-4 bg-slate-950">
+      <div class="relative w-full aspect-[4/3] bg-black rounded-2xl overflow-hidden border border-slate-800 flex items-center justify-center">
+        <video id="cameraVideoFeed" autoplay playsinline muted class="w-full h-full object-cover"></video>
+        <img id="cameraCapturedImg" src="" alt="Captured original card" class="hidden w-full h-full object-contain bg-black" />
+        <canvas id="cameraCaptureCanvas" class="hidden"></canvas>
+
+        <!-- Card Alignment Frame Guide -->
+        <div id="cameraFrameOverlay" class="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <div class="w-[52%] aspect-[5/7] border-2 border-dashed border-sky-400/90 rounded-xl shadow-[0_0_0_9999px_rgba(2,6,23,0.35)] flex items-end justify-center pb-2">
+            <span class="px-2 py-0.5 rounded bg-slate-900/80 text-[10px] font-bold text-sky-200">Align Original Card Here</span>
+          </div>
+        </div>
+
+        <!-- Fallback Error State -->
+        <div id="cameraErrorBox" class="hidden absolute inset-0 bg-slate-950/95 p-6 flex flex-col items-center justify-center text-center space-y-3">
+          <div class="text-2xl">📸</div>
+          <div id="cameraErrorText" class="text-xs font-bold text-slate-200 max-w-xs">Camera permission is needed to take a live photo of your card.</div>
+          <button type="button" onclick="triggerNativeCameraFallback()" class="px-4 py-2 bg-sky-600 hover:bg-sky-500 text-white text-xs font-black rounded-xl shadow-sm transition-colors">
+            Open Device Camera / Photo Picker
+          </button>
+        </div>
+      </div>
+
+      <!-- Camera Action Controls -->
+      <div id="cameraLiveControls" class="flex flex-wrap items-center justify-between gap-2">
+        <button type="button" onclick="switchCameraFacing()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-bold rounded-xl border border-slate-700 transition-colors">
+          🔄 Flip Camera
+        </button>
+        <button type="button" id="cameraShutterBtn" autofocus onclick="captureOriginalCardPhoto()" class="flex-1 py-2.5 px-4 bg-sky-600 hover:bg-sky-500 text-white text-xs font-black rounded-xl shadow-lg transition-all active:scale-95">
+          📸 Capture Original Card
+        </button>
+        <button type="button" onclick="triggerNativeCameraFallback()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold rounded-xl border border-slate-700 transition-colors" title="Use phone/device native camera picker">
+          📁 File
+        </button>
+      </div>
+
+      <div id="cameraPreviewControls" class="hidden flex items-center gap-2">
+        <button type="button" onclick="retakeCameraPhoto()" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-bold rounded-xl border border-slate-700 transition-colors">
+          ↺ Retake
+        </button>
+        <button type="button" onclick="acceptCameraPhoto()" class="flex-1 py-2.5 px-4 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black rounded-xl shadow-lg transition-all">
+          ✓ Use This Original Card Photo
+        </button>
+      </div>
+    </div>
+  </dialog>
+
   <script src="app.js"></script>
   <script>
 
     let uploadedImageDataUrl = '';
     let uploadedFileName = '';
+    let activeCameraStream = null;
+    let cameraFacingMode = 'environment';
+    let capturedCameraDataUrl = '';
 
-    // Switch between File Upload & URL input modes
-    
-    // One-click Camera Capture (Mobile & Web camera)
+    function stopCameraStream() {
+      if (activeCameraStream) {
+        activeCameraStream.getTracks().forEach(track => track.stop());
+        activeCameraStream = null;
+      }
+      const video = document.getElementById('cameraVideoFeed');
+      if (video) video.srcObject = null;
+    }
+
+    function setCameraModalView(mode) {
+      const video = document.getElementById('cameraVideoFeed');
+      const img = document.getElementById('cameraCapturedImg');
+      const overlay = document.getElementById('cameraFrameOverlay');
+      const errBox = document.getElementById('cameraErrorBox');
+      const liveCtrl = document.getElementById('cameraLiveControls');
+      const prevCtrl = document.getElementById('cameraPreviewControls');
+
+      errBox.classList.add('hidden');
+      if (mode === 'preview') {
+        video.classList.add('hidden');
+        overlay.classList.add('hidden');
+        img.classList.remove('hidden');
+        liveCtrl.classList.add('hidden');
+        prevCtrl.classList.remove('hidden');
+      } else if (mode === 'error') {
+        video.classList.add('hidden');
+        overlay.classList.add('hidden');
+        img.classList.add('hidden');
+        errBox.classList.remove('hidden');
+        liveCtrl.classList.remove('hidden');
+        prevCtrl.classList.add('hidden');
+      } else {
+        video.classList.remove('hidden');
+        overlay.classList.remove('hidden');
+        img.classList.add('hidden');
+        liveCtrl.classList.remove('hidden');
+        prevCtrl.classList.add('hidden');
+      }
+    }
+
+    async function startLiveCameraStream() {
+      stopCameraStream();
+      capturedCameraDataUrl = '';
+      setCameraModalView('live');
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        document.getElementById('cameraErrorText').textContent = 'Live browser camera requires HTTPS or camera support. Use Device Camera / Photo Picker instead.';
+        setCameraModalView('error');
+        return;
+      }
+
+      try {
+        activeCameraStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: cameraFacingMode }, width: { ideal: 1280 }, height: { ideal: 960 } },
+          audio: false
+        });
+        const video = document.getElementById('cameraVideoFeed');
+        video.srcObject = activeCameraStream;
+        await video.play().catch(() => {});
+      } catch (err) {
+        document.getElementById('cameraErrorText').textContent =
+          err && err.name === 'NotAllowedError'
+            ? 'Camera permission was blocked. Allow camera access or use your device photo picker below.'
+            : 'No live webcam detected or camera unavailable. Use Device Camera / Photo Picker below.';
+        setCameraModalView('error');
+      }
+    }
+
+    // Live Camera Capture Modal (Desktop Webcam + Mobile Camera)
     function triggerCameraCapture() {
+      const dialog = document.getElementById('cameraCaptureDialog');
+      if (!dialog || typeof dialog.showModal !== 'function') {
+        triggerNativeCameraFallback();
+        return;
+      }
+      dialog.showModal();
+      startLiveCameraStream();
+    }
+
+    function closeCameraDialog() {
+      const dialog = document.getElementById('cameraCaptureDialog');
+      stopCameraStream();
+      if (dialog && dialog.open) dialog.close();
+    }
+
+    function triggerNativeCameraFallback() {
+      closeCameraDialog();
       const cam = document.getElementById('inputCameraFile');
       if (cam) cam.click();
+    }
+
+    function switchCameraFacing() {
+      cameraFacingMode = cameraFacingMode === 'environment' ? 'user' : 'environment';
+      startLiveCameraStream();
+    }
+
+    function captureOriginalCardPhoto() {
+      const video = document.getElementById('cameraVideoFeed');
+      const canvas = document.getElementById('cameraCaptureCanvas');
+      if (!video || !video.videoWidth || !video.videoHeight) {
+        showToast('Camera feed is still starting... wait a second ⏳');
+        return;
+      }
+      const maxDim = 900;
+      let w = video.videoWidth;
+      let h = video.videoHeight;
+      if (w > maxDim || h > maxDim) {
+        if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+        else { w = Math.round((w * maxDim) / h); h = maxDim; }
+      }
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, w, h);
+      capturedCameraDataUrl = canvas.toDataURL('image/jpeg', 0.88);
+      document.getElementById('cameraCapturedImg').src = capturedCameraDataUrl;
+      setCameraModalView('preview');
+    }
+
+    function retakeCameraPhoto() {
+      capturedCameraDataUrl = '';
+      setCameraModalView('live');
+    }
+
+    function acceptCameraPhoto() {
+      if (!capturedCameraDataUrl) return;
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+      applyUploadedImageDataUrl(capturedCameraDataUrl, `original_card_${stamp}.jpg`);
+      closeCameraDialog();
     }
 
     function switchImageTab(mode) {
@@ -538,25 +745,29 @@
       });
     }
 
+    function applyUploadedImageDataUrl(dataUrl, fileName) {
+      if (!dataUrl) return;
+      uploadedFileName = fileName;
+      uploadedImageDataUrl = dataUrl;
+
+      document.getElementById('fileThumbnail').src = uploadedImageDataUrl;
+      document.getElementById('fileNameDisplay').textContent = fileName;
+      const approxBytes = Math.round(dataUrl.length * 0.75);
+      document.getElementById('fileSizeDisplay').textContent = formatBytes(approxBytes);
+      document.getElementById('fileInfoBanner').classList.remove('hidden');
+
+      switchImageTab('file');
+      showToast(`Image ready: ${fileName} 📸`);
+    }
+
     async function processImageFile(file) {
       if (!file.type.startsWith('image/')) {
         showToast('Please select a valid image file (PNG, JPG, WEBP, GIF)');
         return;
       }
-      uploadedFileName = file.name;
       showToast('Processing & optimizing image... ⏳');
       const dataUrl = await resizeImageToSlab(file);
-      uploadedImageDataUrl = dataUrl;
-      
-      // Show file info banner
-      document.getElementById('fileThumbnail').src = uploadedImageDataUrl;
-      document.getElementById('fileNameDisplay').textContent = file.name;
-      const approxBytes = Math.round(dataUrl.length * 0.75);
-      document.getElementById('fileSizeDisplay').textContent = formatBytes(approxBytes);
-      document.getElementById('fileInfoBanner').classList.remove('hidden');
-      
-      updateLivePreview();
-      showToast(`Image ready: ${file.name} 📸`);
+      applyUploadedImageDataUrl(dataUrl, file.name);
     }
 
     function handleUrlInput() {
@@ -622,16 +833,11 @@
       document.getElementById('previewPriceEth').textContent = priceEth.toFixed(4) + ' ETH';
       document.getElementById('previewDescription').textContent = description;
 
-      // Category badge text
-      const catMap = {
-        dev: 'Dev Card',
-        pokemon: 'Pokémon',
-        anime: 'Anime',
-        cricket: 'Cricket',
-        football: 'Football',
-        supercars: 'Supercar'
-      };
-      document.getElementById('previewCategoryBadge').textContent = catMap[category] || category;
+      // Category badge text (reuses shared CATEGORY_STYLE_MAP from app.js)
+      const badgeLabel = (typeof CATEGORY_STYLE_MAP !== 'undefined' && CATEGORY_STYLE_MAP[category])
+        ? CATEGORY_STYLE_MAP[category].label
+        : category;
+      document.getElementById('previewCategoryBadge').textContent = badgeLabel;
 
       // 3D Carousel Tag (null-safe)
       const carouselTag = document.getElementById('previewCarouselTag');
@@ -834,6 +1040,23 @@
     document.addEventListener('DOMContentLoaded', () => {
       
       updateLivePreview();
+
+      const cameraDialog = document.getElementById('cameraCaptureDialog');
+      if (cameraDialog) {
+        cameraDialog.addEventListener('close', () => {
+          stopCameraStream();
+          cameraDialog.returnValue = '';
+        });
+        if (!('closedBy' in HTMLDialogElement.prototype)) {
+          let pressedOutside = false;
+          const isOutside = (ev) => {
+            const r = cameraDialog.getBoundingClientRect();
+            return ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom;
+          };
+          cameraDialog.addEventListener('pointerdown', (ev) => { pressedOutside = isOutside(ev); });
+          cameraDialog.addEventListener('pointerup', (ev) => { if (pressedOutside && isOutside(ev)) cameraDialog.close(); });
+        }
+      }
 
       // Drag & Drop Setup
       const dropZone = document.getElementById('imageDropZone');

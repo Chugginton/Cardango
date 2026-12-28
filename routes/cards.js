@@ -12,7 +12,12 @@ const { sendAdminNotification } = require('../lib/mailer');
 const ModerationStore = require('../lib/moderation');
 const { deletePublishedCard } = require('../lib/card_publisher');
 
-const VALID_CATEGORIES = ['dev', 'pokemon', 'anime', 'cricket', 'football', 'supercars'];
+const VALID_CATEGORIES = [
+  'dev', 'pokemon', 'anime', 'cricket', 'football', 'supercars',
+  'bikes', 'f1', 'tcg', 'marvel', 'gaming', 'vintage',
+  'pack-10', 'pack-20', 'booster-box', 'mystery-box', 'starter-deck',
+  'graded', 'limited', 'hentai'
+];
 const MAX_PAYLOAD_SIZE = 10 * 1024 * 1024; // 10 MB
 
 // In-flight + short-window deduplication so concurrent duplicate POST bursts collapse to 1 insert & 1 email
@@ -44,7 +49,11 @@ async function handle(req, res, pathname, reqUrl) {
       let query = supabase.from('cards').select('*').order('id', { ascending: true });
       if (category && category !== 'all') {
         if (category === 'sports') {
-          query = query.in('category', ['cricket', 'football']);
+          query = query.in('category', ['cricket', 'football', 'f1']);
+        } else if (category === 'packs') {
+          query = query.in('category', ['pack-10', 'pack-20', 'booster-box', 'mystery-box', 'starter-deck']);
+        } else if (category === 'vehicles') {
+          query = query.in('category', ['supercars', 'bikes', 'f1']);
         } else {
           query = query.eq('category', category);
         }

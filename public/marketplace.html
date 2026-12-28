@@ -103,31 +103,84 @@
   <section class="py-6 px-4 sm:px-6 lg:px-8">
     <div class="w-full">
       
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 pb-4 border-b border-sky-200">
-        <div>
-          <h1 class="text-2xl sm:text-3xl font-black text-slate-900">CARDANGO Catalog</h1>
+      <div class="flex flex-col gap-4 mb-6 pb-4 border-b border-sky-200">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <h1 class="text-2xl sm:text-3xl font-black text-slate-900">CARDANGO Catalog</h1>
+            <span id="filterSummaryCount" class="px-2.5 py-1 bg-sky-100 text-sky-800 rounded-full text-[11px] font-black">0 cards</span>
+          </div>
+
+          <search class="flex flex-wrap items-center gap-2.5">
+            <!-- E-Commerce Category Dropdown -->
+            <div class="flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-xl border border-sky-200 shadow-sm">
+              <label for="catalogCategorySelect" class="text-[11px] font-black uppercase tracking-wider text-sky-700 whitespace-nowrap">Category:</label>
+              <select id="catalogCategorySelect" name="category" class="catalog-category-select bg-transparent text-xs font-extrabold text-slate-900 focus:outline-none pr-2 py-0.5 min-w-[185px]">
+                <option value="all">🌐 All Categories</option>
+                <optgroup label="Packs &amp; Sealed Boxes">
+                  <option value="packs">📦 All Packs &amp; Boxes</option>
+                  <option value="pack-10">📦 Pack of 10 Cards</option>
+                  <option value="pack-20">📦 Pack of 20 Cards</option>
+                  <option value="booster-box">🎁 Sealed Booster Box</option>
+                  <option value="mystery-box">🎲 Mystery Card Box</option>
+                  <option value="starter-deck">🃏 Starter Deck Box</option>
+                </optgroup>
+                <optgroup label="Cars, Bikes &amp; Sports">
+                  <option value="vehicles">🏁 All Cars &amp; Bikes</option>
+                  <option value="supercars">🏎️ Cars &amp; Supercars</option>
+                  <option value="bikes">🏍️ Bike &amp; Superbike Cards</option>
+                  <option value="f1">🏁 F1 &amp; Motorsport Cards</option>
+                  <option value="sports">🏟️ All Sports (Cricket &amp; Football)</option>
+                  <option value="cricket">🏏 Cricket Cards</option>
+                  <option value="football">⚽ Football Cards</option>
+                </optgroup>
+                <optgroup label="Anime, TCG &amp; Tech">
+                  <option value="pokemon">⚡ Pokémon Cards</option>
+                  <option value="anime">⛩️ Anime &amp; Manga Cards</option>
+                  <option value="dev">💻 Dev &amp; Tech Cards</option>
+                  <option value="tcg">🎴 Yu-Gi-Oh! / MTG / TCG</option>
+                  <option value="marvel">🦸 Marvel &amp; Comics Cards</option>
+                  <option value="gaming">🎮 Gaming &amp; Esports Cards</option>
+                </optgroup>
+                <optgroup label="Special, Rare &amp; Vault">
+                  <option value="graded">💎 PSA / Graded Slabs</option>
+                  <option value="limited">✨ Limited Edition &amp; Signed</option>
+                  <option value="vintage">🕰️ Vintage &amp; Retro Cards</option>
+                  <option value="hentai">🔞 Hentai Cards (18+)</option>
+                </optgroup>
+              </select>
+            </div>
+
+            <!-- Search Input -->
+            <div class="relative min-w-[200px] flex-1 sm:flex-initial">
+              <label for="cardSearchInput" class="sr-only">Search trading cards</label>
+              <input type="search" id="cardSearchInput" name="search" placeholder="Search cards, packs, boxes..." class="w-full pl-8 pr-3 py-2 bg-white text-slate-800 text-xs font-medium rounded-xl border border-sky-200 focus:outline-none focus:border-sky-500 shadow-sm" />
+              <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            </div>
+
+            <!-- Upload / Mint Card Action -->
+            <a href="upload.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-900 hover:bg-sky-600 text-white rounded-xl text-xs font-bold shadow-sm transition-all hover:scale-105" title="Mint or Upload a Trading Card">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+              <span>Upload Card</span>
+            </a>
+          </search>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <div class="relative min-w-[200px]">
-            <input type="text" id="cardSearchInput" placeholder="Search cards by name..." class="w-full pl-8 pr-3 py-1.5 bg-white text-slate-800 text-xs font-medium rounded-xl border border-sky-200 focus:outline-none focus:border-sky-500 shadow-sm" />
-            <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-          </div>
-
-          <div class="flex items-center gap-2 bg-white p-2 rounded-xl border border-sky-200 text-xs font-bold shadow-sm">
-            <button data-category-filter="all" class="px-3 py-1 rounded bg-sky-600 text-white">All</button>
-            <button data-category-filter="dev" class="px-3 py-1 rounded bg-white text-slate-700 hover:bg-sky-50">Dev Cards</button>
-            <button data-category-filter="pokemon" class="px-3 py-1 rounded bg-white text-slate-700 hover:bg-sky-50">Pokémon</button>
-            <button data-category-filter="anime" class="px-3 py-1 rounded bg-white text-slate-700 hover:bg-sky-50">Anime</button>
-            <button data-category-filter="cricket" class="px-3 py-1 rounded bg-white text-slate-700 hover:bg-sky-50">Cricket</button>
-            <button data-category-filter="football" class="px-3 py-1 rounded bg-white text-slate-700 hover:bg-sky-50">Football</button>
-          </div>
-
-          <!-- Upload / Mint Card Action -->
-          <a href="upload.html" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-slate-900 hover:bg-sky-600 text-white rounded-xl text-xs font-bold shadow-sm transition-all hover:scale-105" title="Mint or Upload a Trading Card">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
-            <span>Upload Card</span>
-          </a>
+        <!-- Quick-Pick Popular Category Pills (Synced with Dropdown) -->
+        <div class="flex flex-wrap items-center gap-1.5 bg-white/80 px-2.5 py-2 rounded-xl border border-sky-100 text-[11px] font-bold shadow-sm">
+          <span class="text-[10px] font-black uppercase tracking-wider text-slate-400 px-1.5">Quick Filter:</span>
+          <button type="button" data-category-filter="all" class="px-2.5 py-1 rounded-lg bg-sky-600 text-white transition-colors">All</button>
+          <button type="button" data-category-filter="pack-10" class="px-2.5 py-1 rounded-lg bg-slate-50 text-slate-700 hover:bg-sky-50 transition-colors">Pack of 10</button>
+          <button type="button" data-category-filter="pack-20" class="px-2.5 py-1 rounded-lg bg-slate-50 text-slate-700 hover:bg-sky-50 transition-colors">Pack of 20</button>
+          <button type="button" data-category-filter="booster-box" class="px-2.5 py-1 rounded-lg bg-slate-50 text-slate-700 hover:bg-sky-50 transition-colors">Booster Box</button>
+          <button type="button" data-category-filter="mystery-box" class="px-2.5 py-1 rounded-lg bg-slate-50 text-slate-700 hover:bg-sky-50 transition-colors">Mystery Box</button>
+          <button type="button" data-category-filter="supercars" class="px-2.5 py-1 rounded-lg bg-slate-50 text-slate-700 hover:bg-sky-50 transition-colors">Cars</button>
+          <button type="button" data-category-filter="bikes" class="px-2.5 py-1 rounded-lg bg-slate-50 text-slate-700 hover:bg-sky-50 transition-colors">Bikes</button>
+          <button type="button" data-category-filter="pokemon" class="px-2.5 py-1 rounded-lg bg-slate-50 text-slate-700 hover:bg-sky-50 transition-colors">Pokémon</button>
+          <button type="button" data-category-filter="anime" class="px-2.5 py-1 rounded-lg bg-slate-50 text-slate-700 hover:bg-sky-50 transition-colors">Anime</button>
+          <button type="button" data-category-filter="cricket" class="px-2.5 py-1 rounded-lg bg-slate-50 text-slate-700 hover:bg-sky-50 transition-colors">Cricket</button>
+          <button type="button" data-category-filter="football" class="px-2.5 py-1 rounded-lg bg-slate-50 text-slate-700 hover:bg-sky-50 transition-colors">Football</button>
+          <button type="button" data-category-filter="dev" class="px-2.5 py-1 rounded-lg bg-slate-50 text-slate-700 hover:bg-sky-50 transition-colors">Dev</button>
+          <button type="button" data-category-filter="hentai" class="px-2.5 py-1 rounded-lg bg-slate-50 text-slate-700 hover:bg-pink-50 transition-colors">Hentai (18+)</button>
         </div>
       </div>
 

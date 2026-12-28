@@ -780,3 +780,54 @@ header {
   border-radius: 1rem;
   border-width: 3px;
 }
+
+/* Native Modal Dialogs (Scroll Lock & Backdrop) */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Progressive Enhancement: Customizable E-Commerce Category Select */
+.catalog-category-select {
+  cursor: pointer;
+}
+@supports (appearance: base-select) {
+  .catalog-category-select,
+  .catalog-category-select::picker(select) {
+    appearance: base-select;
+  }
+  .catalog-category-select::picker(select) {
+    background-color: #ffffff;
+    border: 1px solid #bae6fd;
+    border-radius: 0.9rem;
+    padding: 0.35rem;
+    box-shadow: 0 18px 40px -12px rgba(2, 132, 199, 0.25);
+    max-height: 22rem;
+    overflow-y: auto;
+  }
+  .catalog-category-select option {
+    padding: 0.45rem 0.65rem;
+    border-radius: 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #0f172a;
+    cursor: pointer;
+  }
+  .catalog-category-select option:hover,
+  .catalog-category-select option:checked {
+    background-color: #e0f2fe;
+    color: #0369a1;
+  }
+  .catalog-category-select optgroup {
+    font-size: 0.68rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    color: #0284c7;
+    padding: 0.35rem 0.35rem 0.15rem;
+  }
+}
