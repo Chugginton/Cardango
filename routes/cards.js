@@ -11,6 +11,7 @@ const { getAdminFromRequest } = require('../lib/admin');
 const { sendAdminNotification } = require('../lib/mailer');
 const ModerationStore = require('../lib/moderation');
 const { deletePublishedCard } = require('../lib/card_publisher');
+const { cardsCache } = require('../lib/cache');
 
 const VALID_CATEGORIES = [
   'dev', 'pokemon', 'anime', 'cricket', 'football', 'supercars',
@@ -39,31 +40,58 @@ function getBaseUrl(req) {
 }
 
 async function handle(req, res, pathname, reqUrl) {
-  // ── GET /api/cards (Pure Supabase PostgreSQL) ─────────────────────────────
+  // ── GET /api/cards (Cached Supabase PostgreSQL + Optional Pagination) ──────
   if (req.method === 'GET' && pathname === '/api/cards') {
-    const category   = reqUrl.searchParams.get('category');
+    const category   = (reqUrl.searchParams.get('category') || 'all').toLowerCase().trim();
     const search     = (reqUrl.searchParams.get('search') || '').trim();
     const inCarousel = reqUrl.searchParams.get('carousel') === 'true';
 
-    try {
-      let query = supabase.from('cards').select('*').order('id', { ascending: true });
-      if (category && category !== 'all') {
-        if (category === 'sports') {
-          query = query.in('category', ['cricket', 'football', 'f1']);
-        } else if (category === 'packs') {
-          query = query.in('category', ['pack-10', 'pack-20', 'booster-box', 'mystery-box', 'starter-deck']);
-        } else if (category === 'vehicles') {
-          query = query.in('category', ['supercars', 'bikes', 'f1']);
-        } else {
-          query = query.eq('category', category);
-        }
-      }
-      if (inCarousel) query = query.eq('is_in_carousel', true);
-      if (search)     query = query.ilike('title', `%${search}%`);
+    const rawLimit  = reqUrl.searchParams.get('limit');
+    const rawPage   = reqUrl.searchParams.get('page');
+    const rawOffset = reqUrl.searchParams.get('offset');
+    const isPaginated = rawLimit !== null || rawPage !== null;
+    const limit  = isPaginated ? Math.min(Math.max(parseInt(rawLimit || '24', 10) || 24, 1), 200) : null;
+    const page   = rawPage !== null ? Math.max(parseInt(rawPage, 10) || 1, 1) : 1;
+    const offset = isPaginated
+      ? (rawOffset !== null ? Math.max(parseInt(rawOffset, 10) || 0, 0) : (page - 1) * limit)
+      : 0;
 
-      const { data, error } = await query;
-      if (error) throw error;
-      json(res, 200, data || []);
+    const cacheKey = `${category}|${search.toLowerCase()}|${inCarousel}|${limit || 'all'}|${offset}`;
+
+    try {
+      const { value: rows, cacheHit } = await cardsCache.getOrLoad(cacheKey, async () => {
+        let query = supabase.from('cards').select('*').order('id', { ascending: true });
+        if (category && category !== 'all') {
+          if (category === 'sports') {
+            query = query.in('category', ['cricket', 'football', 'f1']);
+          } else if (category === 'packs') {
+            query = query.in('category', ['pack-10', 'pack-20', 'booster-box', 'mystery-box', 'starter-deck']);
+          } else if (category === 'vehicles') {
+            query = query.in('category', ['supercars', 'bikes', 'f1']);
+          } else {
+            query = query.eq('category', category);
+          }
+        }
+        if (inCarousel) query = query.eq('is_in_carousel', true);
+        if (search)     query = query.ilike('title', `%${search}%`);
+        if (isPaginated) {
+          query = query.range(offset, offset + limit - 1);
+        }
+
+        const { data, error } = await query;
+        if (error) throw error;
+        return data || [];
+      });
+
+      res.setHeader('X-Cache', cacheHit ? 'HIT' : 'MISS');
+      if (isPaginated) {
+        res.setHeader('X-Page-Limit', String(limit));
+        res.setHeader('X-Page-Offset', String(offset));
+      }
+      json(res, 200, rows, {
+        req,
+        cacheControl: 'public, max-age=15, stale-while-revalidate=30'
+      });
     } catch (err) {
       json(res, 500, { error: 'Supabase PostgreSQL error: ' + err.message });
     }

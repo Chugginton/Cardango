@@ -15,10 +15,23 @@ require('dotenv').config({ path: path.join(__dirname, '.env') });
 
 const http = require('http');
 const fs   = require('fs');
+const zlib = require('zlib');
 
-const { setCors } = require('./lib/middleware');
+const { setCors, computeETag, sendOptimized } = require('./lib/middleware');
 
-const PUBLIC_DIR = path.join(__dirname, 'public');
+const PUBLIC_DIR = path.resolve(__dirname, 'public');
+const staticFileCache = new Map();
+
+function getCacheControlForAsset(relPath, ext) {
+  if (ext === '.html') return 'no-cache';
+  if (relPath.startsWith('uploads/') || ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg'].includes(ext)) {
+    return 'public, max-age=3600, stale-while-revalidate=86400';
+  }
+  if (['.css', '.js'].includes(ext)) {
+    return 'public, max-age=300, stale-while-revalidate=600';
+  }
+  return 'public, max-age=60';
+}
 
 // Route modules
 const authRoutes   = require('./routes/auth');
@@ -73,33 +86,76 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  // ── Static file serving ────────────────────────────────────────────────────
-  if (pathname.startsWith('/.well-known/') || pathname === '/favicon.ico') {
-    const checkPath = path.join(PUBLIC_DIR, pathname);
-    if (!fs.existsSync(checkPath)) {
+  // ── Static file serving (In-memory cache + pre-compressed gzip + ETag) ─────
+  const rawPath = decodeURIComponent(pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, ''));
+  let filePath = path.resolve(PUBLIC_DIR, rawPath);
+
+  // Prevent path traversal outside PUBLIC_DIR and block hidden dotfiles
+  const isHiddenSegment = rawPath.split('/').some(seg => seg.startsWith('.') && seg !== '.well-known');
+  if ((filePath !== PUBLIC_DIR && !filePath.startsWith(PUBLIC_DIR + path.sep)) || isHiddenSegment) {
+    res.writeHead(403, { 'Content-Type': 'text/plain' });
+    res.end('Forbidden');
+    return;
+  }
+
+  let stat = null;
+  try {
+    stat = fs.statSync(filePath);
+    if (stat.isDirectory()) {
+      filePath = path.join(filePath, 'index.html');
+      stat = fs.statSync(filePath);
+    }
+  } catch (_) {
+    stat = null;
+  }
+
+  // Fallback to index.html only for clean extensionless routes (never for missing .js/.css/.png assets)
+  if (!stat) {
+    const requestedExt = path.extname(rawPath).toLowerCase();
+    if (pathname.startsWith('/.well-known/') || pathname === '/favicon.ico' || requestedExt) {
       res.writeHead(404, { 'Content-Type': 'text/plain' });
       res.end('Not found');
       return;
     }
-  }
-  
-
-  let filePath = path.join(PUBLIC_DIR, pathname === '/' ? 'index.html' : pathname);
-  if (!fs.existsSync(filePath)) {
     filePath = path.join(PUBLIC_DIR, 'index.html');
-  }
-
-  const ext         = path.extname(filePath).toLowerCase();
-  const contentType = MIME_TYPES[ext] || 'application/octet-stream';
-
-  fs.readFile(filePath, (err, content) => {
-    if (err) {
+    try {
+      stat = fs.statSync(filePath);
+    } catch (_) {
       res.writeHead(404, { 'Content-Type': 'text/plain' });
       res.end('File not found');
       return;
     }
-    res.writeHead(200, { 'Content-Type': contentType });
-    res.end(content);
+  }
+
+  const ext = path.extname(filePath).toLowerCase();
+  const contentType = (MIME_TYPES[ext] || 'application/octet-stream') + (['.html', '.css', '.js', '.json', '.sql', '.svg'].includes(ext) ? '; charset=utf-8' : '');
+  const relPath = path.relative(PUBLIC_DIR, filePath).replace(/\\/g, '/');
+  const cacheControl = getCacheControlForAsset(relPath, ext);
+
+  let cached = staticFileCache.get(filePath);
+  if (!cached || cached.mtimeMs !== stat.mtimeMs) {
+    try {
+      const raw = fs.readFileSync(filePath);
+      const compressible = raw.length >= 512 && ['.html', '.css', '.js', '.json', '.svg', '.sql'].includes(ext);
+      cached = {
+        mtimeMs: stat.mtimeMs,
+        raw,
+        gzipped: compressible ? zlib.gzipSync(raw, { level: 6 }) : null,
+        etag: computeETag(raw)
+      };
+      staticFileCache.set(filePath, cached);
+    } catch (err) {
+      res.writeHead(404, { 'Content-Type': 'text/plain' });
+      res.end('File not found');
+      return;
+    }
+  }
+
+  sendOptimized(req, res, 200, cached.raw, {
+    contentType,
+    cacheControl,
+    etag: cached.etag,
+    gzipBuffer: cached.gzipped
   });
 });
 

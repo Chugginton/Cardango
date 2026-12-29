@@ -12,6 +12,7 @@
 const supabase = require('../lib/supabase');
 const { readBody, json } = require('../lib/middleware');
 const TradesService = require('../trades_service');
+const { tradeListingsCache } = require('../lib/cache');
 
 async function handle(req, res, pathname, reqUrl) {
   const PORT = process.env.PORT || 3000;
@@ -95,8 +96,15 @@ async function handle(req, res, pathname, reqUrl) {
 
   if (req.method === 'GET' && pathname === '/api/trades/listings') {
     try {
-      const listings = await TradesService.getTradeListings(supabase);
-      json(res, 200, { success: true, listings });
+      const { value: listings, cacheHit } = await tradeListingsCache.getOrLoad(
+        'all_listings',
+        () => TradesService.getTradeListings(supabase)
+      );
+      res.setHeader('X-Cache', cacheHit ? 'HIT' : 'MISS');
+      json(res, 200, { success: true, listings }, {
+        req,
+        cacheControl: 'public, max-age=15, stale-while-revalidate=30'
+      });
     } catch (err) {
       json(res, 500, { error: err.message });
     }
