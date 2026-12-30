@@ -38,6 +38,7 @@ const authRoutes   = require('./routes/auth');
 const adminRoutes  = require('./routes/admin');
 const cardsRoutes  = require('./routes/cards');
 const tradesRoutes = require('./routes/trades');
+const kbRoutes     = require('./routes/kb');
 const exportRoutes = require('./routes/export');
 
 // ── MIME types for static file serving ──────────────────────────────────────
@@ -76,6 +77,7 @@ const server = http.createServer(async (req, res) => {
     if (await adminRoutes.handle(req, res, pathname))            return;
     if (await cardsRoutes.handle(req, res, pathname, reqUrl))    return;
     if (await tradesRoutes.handle(req, res, pathname, reqUrl))   return;
+    if (await kbRoutes.handle(req, res, pathname))               return;
     if (await exportRoutes.handle(req, res, pathname))           return;
   } catch (err) {
     console.error('Unhandled route error:', err);

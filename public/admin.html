@@ -159,6 +159,27 @@
         <div id="liveTradesMonitorList" class="space-y-2.5 text-xs"></div>
       </section>
 
+      <!-- AI Knowledge Base (Supabase pgvector + Gemini Free Tier) -->
+      <section class="bg-white rounded-2xl p-5 border border-slate-200 space-y-4">
+        <div class="border-b border-slate-100 pb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold text-slate-900">AI Knowledge Base (pgvector + Gemini)</h2>
+            <p id="kbStatusSummary" class="text-xs text-slate-500">Checking indexed documents</p>
+          </div>
+          <button type="button" id="syncKbBtn" onclick="syncKnowledgeBaseAdmin()" class="whitespace-nowrap px-3.5 py-2 bg-slate-900 hover:bg-sky-600 text-white rounded-lg text-xs font-medium transition-colors">
+            Sync catalog &amp; guides
+          </button>
+        </div>
+
+        <form onsubmit="ingestCustomKbDoc(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-start">
+          <input type="text" id="kbDocTitle" required placeholder="Document or FAQ title (e.g. Shipping &amp; Grading Policy)" class="sm:col-span-4 p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:border-sky-600" />
+          <input type="text" id="kbDocContent" required placeholder="Paste FAQ text, grading notes, or catalog info to index..." class="sm:col-span-6 p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:border-sky-600" />
+          <button type="submit" id="kbIngestBtn" class="sm:col-span-2 py-2.5 px-3 bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 text-xs font-medium rounded-lg transition-colors">
+            Add to KB
+          </button>
+        </form>
+      </section>
+
       <!-- Recent History -->
       <section class="bg-white rounded-2xl p-5 border border-slate-200 space-y-3">
         <h2 class="text-sm font-semibold text-slate-900">Recent activity</h2>
@@ -228,6 +249,7 @@
         }
 
         await loadModerationQueue();
+        await loadKbStatusAdmin();
       } catch (err) {
         showToast('Failed to check admin status: ' + err.message);
       }
@@ -472,6 +494,70 @@
         loadModerationQueue();
       } catch (err) {
         showToast('Error: ' + err.message);
+      }
+    }
+
+    async function loadKbStatusAdmin() {
+      const el = document.getElementById('kbStatusSummary');
+      if (!el) return;
+      try {
+        const res = await fetch(`${API_BASE}/api/kb/status`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'KB status error');
+        el.textContent = data.enabled
+          ? `${data.indexedDocuments} documents · ${data.indexedChunks} vector chunks (${data.embeddingModel})`
+          : 'Add GEMINI_API_KEY in .env / Render to activate Knowledge Base';
+      } catch (err) {
+        el.textContent = err.message;
+      }
+    }
+
+    async function syncKnowledgeBaseAdmin() {
+      const btn = document.getElementById('syncKbBtn');
+      if (btn) { btn.disabled = true; btn.textContent = 'Syncing...'; }
+      try {
+        const res = await fetch(`${API_BASE}/api/admin/kb/sync`, {
+          method: 'POST',
+          headers: getAdminHeaders()
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Sync failed');
+        showToast(`Synced ${data.indexedDocuments} updated doc(s) (${data.unchangedDocuments} unchanged)`);
+        loadKbStatusAdmin();
+      } catch (err) {
+        showToast('Error: ' + err.message);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Sync catalog & guides'; }
+      }
+    }
+
+    async function ingestCustomKbDoc(e) {
+      e.preventDefault();
+      const titleEl = document.getElementById('kbDocTitle');
+      const contentEl = document.getElementById('kbDocContent');
+      const btn = document.getElementById('kbIngestBtn');
+      if (btn) { btn.disabled = true; btn.textContent = 'Indexing...'; }
+      try {
+        const res = await fetch(`${API_BASE}/api/admin/kb/ingest`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...getAdminHeaders() },
+          body: JSON.stringify({
+            title: titleEl.value.trim(),
+            content: contentEl.value.trim(),
+            source_type: 'faq',
+            url: 'marketplace.html'
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Ingest failed');
+        titleEl.value = '';
+        contentEl.value = '';
+        showToast(`Indexed "${data.document.id}" (${data.document.chunks} chunk(s))`);
+        loadKbStatusAdmin();
+      } catch (err) {
+        showToast('Error: ' + err.message);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Add to KB'; }
       }
     }
 

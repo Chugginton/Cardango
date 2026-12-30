@@ -160,6 +160,12 @@
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
               <span>Upload card</span>
             </a>
+
+            <!-- Ask AI Vault Assistant Button -->
+            <button type="button" onclick="openKbDialog()" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 rounded-lg text-xs font-medium transition-colors" title="Ask CARDANGO Knowledge Base">
+              <svg class="w-4 h-4 text-sky-600" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+              <span>Ask AI</span>
+            </button>
           </search>
         </div>
 
@@ -278,6 +284,112 @@
     </div>
   </div>
 
+  <!-- ASK CARDANGO AI KNOWLEDGE BASE DIALOG (Zero impact on catalog page load) -->
+  <dialog id="kbAskDialog" closedby="any" aria-labelledby="kbDialogTitle" class="p-0 rounded-2xl shadow-xl border border-slate-200 max-w-lg w-[94vw] bg-white overflow-hidden m-auto">
+    <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-white">
+      <div>
+        <h1 id="kbDialogTitle" class="text-sm font-semibold text-slate-900">Ask CARDANGO</h1>
+        <p class="text-xs text-slate-500">Answers grounded in catalog cards and vault guides</p>
+      </div>
+      <button type="button" onclick="closeKbDialog()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition-colors" aria-label="Close">✕</button>
+    </div>
+
+    <div class="p-5 space-y-4 bg-[#f5f7fa]">
+      <form onsubmit="submitKbQuestion(event)" class="flex gap-2">
+        <label for="kbQuestionInput" class="sr-only">Ask a question</label>
+        <input type="text" id="kbQuestionInput" required maxlength="500" placeholder="Ask about cards, packs, prices, or escrow swaps" class="flex-1 px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:border-sky-600" />
+        <button type="submit" id="kbSubmitBtn" class="px-4 py-2 bg-slate-900 hover:bg-sky-600 text-white text-xs font-medium rounded-lg transition-colors whitespace-nowrap">
+          Ask
+        </button>
+      </form>
+
+      <div class="flex flex-wrap gap-1.5">
+        <button type="button" onclick="askPresetKb('How do escrow swaps work?')" class="px-2.5 py-1 bg-white hover:bg-slate-100 border border-slate-200 rounded-md text-[11px] font-medium text-slate-600 transition-colors">How do escrow swaps work</button>
+        <button type="button" onclick="askPresetKb('Which cards are under 1000 INR?')" class="px-2.5 py-1 bg-white hover:bg-slate-100 border border-slate-200 rounded-md text-[11px] font-medium text-slate-600 transition-colors">Cards under ₹1,000</button>
+        <button type="button" onclick="askPresetKb('How do I upload a physical card with my camera?')" class="px-2.5 py-1 bg-white hover:bg-slate-100 border border-slate-200 rounded-md text-[11px] font-medium text-slate-600 transition-colors">Camera uploads</button>
+      </div>
+
+      <div id="kbAnswerBox" class="hidden bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+        <div id="kbAnswerText" class="text-xs text-slate-800 leading-relaxed whitespace-pre-line"></div>
+        <div id="kbCitationsWrap" class="hidden pt-2.5 border-t border-slate-100 space-y-1.5">
+          <div class="text-[11px] font-medium text-slate-400">Sources</div>
+          <div id="kbCitationsList" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
   <script src="app.js"></script>
+  <script>
+    function openKbDialog() {
+      const dialog = document.getElementById('kbAskDialog');
+      if (dialog && typeof dialog.showModal === 'function') {
+        dialog.showModal();
+        const input = document.getElementById('kbQuestionInput');
+        if (input) input.focus();
+      }
+    }
+    function closeKbDialog() {
+      const dialog = document.getElementById('kbAskDialog');
+      if (dialog && dialog.open) dialog.close();
+    }
+    function askPresetKb(q) {
+      const input = document.getElementById('kbQuestionInput');
+      if (input) input.value = q;
+      submitKbQuestion();
+    }
+    async function submitKbQuestion(e) {
+      if (e) e.preventDefault();
+      const input = document.getElementById('kbQuestionInput');
+      const btn = document.getElementById('kbSubmitBtn');
+      const box = document.getElementById('kbAnswerBox');
+      const textEl = document.getElementById('kbAnswerText');
+      const citesWrap = document.getElementById('kbCitationsWrap');
+      const citesList = document.getElementById('kbCitationsList');
+      const q = (input ? input.value : '').trim();
+      if (!q) return;
+
+      btn.disabled = true;
+      btn.textContent = 'Searching...';
+      box.classList.remove('hidden');
+      textEl.textContent = 'Searching Knowledge Base...';
+      citesWrap.classList.add('hidden');
+      citesList.innerHTML = '';
+
+      try {
+        const res = await fetch(`${API_BASE}/api/kb/ask`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question: q })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to query Knowledge Base');
+        textEl.textContent = data.answer || 'No answer available.';
+
+        const citations = Array.isArray(data.citations) ? data.citations : [];
+        if (citations.length > 0) {
+          citesWrap.classList.remove('hidden');
+          citesList.innerHTML = citations.map(c => {
+            const label = `${c.title} (${Math.round((c.similarity || 0) * 100)}%)`;
+            if (c.url) {
+              return `<a href="${c.url}" class="px-2 py-1 rounded-md bg-slate-50 hover:bg-sky-50 border border-slate-200 text-[11px] font-medium text-sky-700 transition-colors">${label}</a>`;
+            }
+            return `<span class="px-2 py-1 rounded-md bg-slate-50 border border-slate-200 text-[11px] text-slate-600">${label}</span>`;
+          }).join('');
+        }
+      } catch (err) {
+        textEl.textContent = err.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Ask';
+      }
+    }
+    document.addEventListener('DOMContentLoaded', () => {
+      const dialog = document.getElementById('kbAskDialog');
+      if (dialog) {
+        dialog.addEventListener('close', () => { dialog.returnValue = ''; });
+      }
+    });
+  </script>
 </body>
 </html>
