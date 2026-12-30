@@ -266,15 +266,8 @@
               </div>
             </div>
 
-            <!-- 5. Feature Switches (Spotlight & Trade) -->
+            <!-- 5. Feature Switches (Trade) -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-              <label class="flex items-center gap-3 p-3.5 bg-slate-900 text-white rounded-xl border border-slate-800 hover:border-sky-500 cursor-pointer transition-colors sm:col-span-2">
-                <input type="checkbox" id="inputIsSpotlight" class="w-4 h-4 text-sky-500 rounded focus:ring-sky-400" onchange="updateLivePreview()" />
-                <div>
-                  <div class="text-xs font-medium text-sky-300">ASCII cipher cover</div>
-                  <div class="text-xs text-slate-400">Display a sealed dot-matrix cover in the catalog until clicked</div>
-                </div>
-              </label>
               <label class="flex items-center gap-3 p-3.5 bg-slate-50 rounded-xl border border-slate-200 hover:border-slate-300 cursor-pointer transition-colors sm:col-span-2">
                 <input type="checkbox" id="inputInTrade" checked class="w-4 h-4 text-sky-600 rounded focus:ring-sky-500" onchange="updateLivePreview()" />
                 <div class="flex-1">
@@ -965,7 +958,7 @@
           priceEth: rawPriceEth,
           image: imageUrl,
           is_in_carousel: document.getElementById('inputInCarousel') ? document.getElementById('inputInCarousel').checked : false,
-          is_spotlight: document.getElementById('inputIsSpotlight').checked,
+          is_spotlight: document.getElementById('inputIsSpotlight') ? document.getElementById('inputIsSpotlight').checked : false,
           description: (document.getElementById('inputDescription').value || 'Authentic collectible slab.').trim()
         };
 

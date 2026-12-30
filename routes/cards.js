@@ -241,7 +241,7 @@ async function handle(req, res, pathname, reqUrl) {
           price_eth: Number.isNaN(calculatedEth) ? 0 : calculatedEth,
           image_url: finalImageUrl,
           is_in_carousel: cardData.is_in_carousel === true || cardData.is_in_carousel === 'true',
-          is_spotlight: cardData.is_spotlight === true || cardData.is_spotlight === 'true' || cardData.ascii_cover === true || cardData.ascii_cover === 'true',
+          is_spotlight: cardData.is_spotlight === true || cardData.is_spotlight === 'true',
           description: String(cardData.description || 'Authentic collectible slab.').trim(),
           is_in_trade: cardData.is_in_trade === true || cardData.is_in_trade === 'true',
           owner_id: cardData.owner_id || 'usr_collector',

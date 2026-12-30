@@ -311,7 +311,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   checkTradeUrlParams();
   updateMyTradesBadge();
-  initAsciiFooterArtwork();
 });
 
 function syncAdminNavLinks() {
@@ -344,31 +343,6 @@ function syncAdminNavLinks() {
       existingMob.remove();
     }
   }
-}
-
-function initAsciiFooterArtwork() {
-  document.querySelectorAll('.naruto-large-footer').forEach(footer => {
-    const container = footer.firstElementChild;
-    if (!container || container.querySelector('.footer-ascii-banner')) return;
-    const banner = document.createElement('div');
-    banner.className = 'footer-ascii-banner';
-    banner.innerHTML = `
-      <div class="flex flex-col md:flex-row items-center justify-between gap-4">
-        <pre class="footer-ascii-pre">· : • ░ ▒ ▓   ╔═══════════════════════════════════════════════╗   ▓ ▒ ░ • : ·
-  ✦  ·  ░     ║  ██████╗ █████╗ ██████╗ ██████╗  █████╗ ███╗   ██╗ ██████╗  ██████╗  ║     ░  ·  ✦
-              ║ ██╔════╝██╔══██╗██╔══██╗██╔══██╗██╔══██╗████╗  ██║██╔════╝ ██╔═══██╗ ║
-  •  ░  ▒     ║ ██║     ███████║██████╔╝██║  ██║███████║██╔██╗ ██║██║  ███╗██║   ██║ ║     ▒  ░  •
-              ║ ██║     ██╔══██║██╔══██╗██║  ██║██╔══██║██║╚██╗██║██║   ██║██║   ██║ ║
-  ·  :  •     ║ ╚██████╗██║  ██║██║  ██║██████╔╝██║  ██║██║ ╚████║╚██████╔╝╚██████╔╝ ║     •  :  ·
-              ╚═══════╝╚═╝  ╚═╝╚═╝  ╚═╝╚═════╝ ╚═╝  ╚═╝╚═╝  ╚═══╝ ╚═════╝  ╚═════╝ </pre>
-        <div class="text-center md:text-right font-mono text-[11px] text-sky-300/90 space-y-1 flex-shrink-0">
-          <div class="font-bold tracking-widest uppercase text-emerald-300">◈ POSTGRESQL VAULT LIVE</div>
-          <div class="text-slate-400">• ESCROW P2P SWAPS • ADMIN VERIFIED •</div>
-        </div>
-      </div>
-    `;
-    container.insertBefore(banner, container.firstChild);
-  });
 }
 
 // Live Trade Wheel listings fetched strictly from Supabase PostgreSQL
@@ -579,122 +553,6 @@ function highlightActiveNav() {
   });
 }
 
-const ASCII_FEATURED_IDS = new Set([2, 8, 13, 17, 22, 101]);
-const revealedAsciiCards = new Set();
-let justRevealedAsciiId = null;
-
-function hasAsciiCover(card) {
-  return Boolean(card && (card.isSpotlight || ASCII_FEATURED_IDS.has(card.id)));
-}
-
-function getAsciiPatternForCard(card) {
-  const cat = (card && card.category) || 'dev';
-  const patterns = {
-    pokemon: [
-      '  · : • ░ ▒ ▓ ▒ ░ • : ·  ',
-      '    • ░ ▒ ███████ ▒ ░ •   ',
-      '  · ░ ▒ ██░░░░░░░██ ▒ ░ · ',
-      '  : ▒ ██░░ ( ◉ ) ░░██ ▒ : ',
-      '  · ░ ▒ ██▓▓▓▓▓▓▓██ ▒ ░ · ',
-      '    • ░ ▒ ███████ ▒ ░ •   ',
-      '  · : • ░ ▒ ▓ ▒ ░ • : ·  '
-    ].join('\n'),
-    anime: [
-      '  ✦ · : • ░ ▒ ▓ ▒ ░ • : · ',
-      '   ┌───────────────────┐  ',
-      '   │  ▒ ▓ ░ ⛩ ░ ▓ ▒   │  ',
-      '   │  • • ◈ SHONEN ◈ •  │  ',
-      '   │  ░ ▒ ▓ MYTHIC ▓ ▒  │  ',
-      '   └───────────────────┘  ',
-      '  · : • ░ ▒ ▓ ▒ ░ • : · ✦'
-    ].join('\n'),
-    supercars: [
-      '  · : • ░ ▒ ▓ ▒ ░ • : ·  ',
-      '     ╭─────────────╮     ',
-      '   · ╱ ▓ ▓ ▓ ▓ ▓ ▓ ╲ ·   ',
-      '  • ( ◎ )═══════( ◎ ) •  ',
-      '   ░ ╰── GT3 // RS ──╯ ░  ',
-      '     · : • ▒ ▓ ▒ • : ·    ',
-      '  · : • ░ ▒ ▓ ▒ ░ • : ·  '
-    ].join('\n'),
-    football: [
-      '  · : • ░ ▒ ▓ ▒ ░ • : ·  ',
-      '     • ░ ╭─────╮ ░ •     ',
-      '   · ▒ │ ⚽ ◈ ⚽ │ ▒ ·   ',
-      '   : ▓ │ MATCH │ ▓ :   ',
-      '   · ▒ │  #10  │ ▒ ·   ',
-      '     • ░ ╰─────╯ ░ •     ',
-      '  · : • ░ ▒ ▓ ▒ ░ • : ·  '
-    ].join('\n'),
-    cricket: [
-      '  · : • ░ ▒ ▓ ▒ ░ • : ·  ',
-      '      · ░  │ │ │  ░ ·     ',
-      '    • ▒ ┌──┴─┴─┴──┐ ▒ •   ',
-      '    : ▓ │ CENTURY │ ▓ :   ',
-      '    • ▒ │  RELIC  │ ▒ •   ',
-      '      · ░ └───────┘ ░ ·   ',
-      '  · : • ░ ▒ ▓ ▒ ░ • : ·  '
-    ].join('\n'),
-    dev: [
-      '  · : • ░ ▒ ▓ ▒ ░ • : ·  ',
-      '   ╔═══════════════════╗  ',
-      '   ║ 0101 • ░▒▓▒░ • 10 ║  ',
-      '   ║ < VAULT_KERNEL /> ║  ',
-      '   ║ 1100 • ░▒▓▒░ • 01 ║  ',
-      '   ╚═══════════════════╝  ',
-      '  · : • ░ ▒ ▓ ▒ ░ • : ·  '
-    ].join('\n'),
-    bikes: [
-      '  · : • ░ ▒ ▓ ▒ ░ • : ·  ',
-      '      ╭─═─╮    ╱╲        ',
-      '   ( ◎ )═══════( ◎ )     ',
-      '   ░ SUPERBIKE // 1000 ░ ',
-      '  · : • ░ ▒ ▓ ▒ ░ • : ·  '
-    ].join('\n'),
-    'pack-10': [
-      '  · : • ░ ▒ ▓ ▒ ░ • : ·  ',
-      '   ┌─────────────────┐   ',
-      '   │  ▒ SEALED 10x ▒ │   ',
-      '   │  ◆ BOOSTER PACK │   ',
-      '   └─────────────────┘   ',
-      '  · : • ░ ▒ ▓ ▒ ░ • : ·  '
-    ].join('\n'),
-    'booster-box': [
-      '  · : • ░ ▒ ▓ ▒ ░ • : ·  ',
-      '   ╔═════════════════╗   ',
-      '   ║ SEALED DISPLAY  ║   ',
-      '   ║   ◆ 36 PACKS ◆  ║   ',
-      '   ╚═════════════════╝   ',
-      '  · : • ░ ▒ ▓ ▒ ░ • : ·  '
-    ].join('\n'),
-    hentai: [
-      '  · : • ░ ▒ ▓ ▒ ░ • : ·  ',
-      '   ┌─────────────────┐   ',
-      '   │  ✦ 18+ SEALED ✦ │   ',
-      '   │  ◈ PRIVATE VAULT│   ',
-      '   └─────────────────┘   ',
-      '  · : • ░ ▒ ▓ ▒ ░ • : ·  '
-    ].join('\n')
-  };
-  if (patterns[cat]) return patterns[cat];
-  if (['pack-20', 'mystery-box', 'starter-deck'].includes(cat)) return patterns['pack-10'];
-  return patterns.dev;
-}
-
-function revealAsciiCard(cardId, e) {
-  if (e) e.stopPropagation();
-  revealedAsciiCards.add(cardId);
-  justRevealedAsciiId = cardId;
-  renderMarketplaceGrid();
-  setTimeout(() => { justRevealedAsciiId = null; }, 450);
-}
-
-function veilAsciiCard(cardId, e) {
-  if (e) e.stopPropagation();
-  revealedAsciiCards.delete(cardId);
-  renderMarketplaceGrid();
-}
-
 // Render Pure Card Slabs Grid
 function renderMarketplaceGrid() {
   const container = document.getElementById('marketplaceGrid');
@@ -771,51 +629,9 @@ function renderMarketplaceGrid() {
     const saved = isCardSaved(card.id);
     const cardPrice = Number(card.price) || 0;
     const ethPrice = card.priceEth ? Number(card.priceEth).toFixed(2) : null;
-    const isAsciiSpecial = hasAsciiCover(card);
-    const isRevealed = revealedAsciiCards.has(card.id);
 
-    if (isAsciiSpecial && !isRevealed) {
-      const asciiArt = getAsciiPatternForCard(card);
-      return `
-      <div class="col-span-1 relative group flex flex-col">
-        <div onclick="revealAsciiCard(${card.id}, event)" class="ascii-vault-card" data-ascii-card="${card.id}" title="Click to reveal card">
-          <div class="ascii-vault-scanbar"></div>
-          <div class="flex items-center justify-between text-[10px] text-slate-400 border-b border-slate-700/70 pb-1.5 z-10">
-            <span>VAULT #${String(card.id).padStart(3, '0')}</span>
-            <span class="px-1.5 py-0.5 rounded bg-slate-800 text-sky-300">${(card.category || 'CARD').toUpperCase()}</span>
-          </div>
-
-          <pre class="ascii-vault-art my-auto z-10">${asciiArt}</pre>
-
-          <div class="z-10 space-y-1.5 border-t border-slate-700/70 pt-2">
-            <div class="flex items-center justify-between text-[11px] text-slate-300 tabular-nums">
-              <span>Sealed</span>
-              <span>${formatINR(cardPrice)}</span>
-            </div>
-            <div class="w-full py-1.5 px-2 rounded-md bg-slate-800 group-hover:bg-sky-600 text-slate-100 text-center text-[11px] font-medium transition-colors">
-              Reveal card
-            </div>
-          </div>
-        </div>
-
-        <div class="mt-2 px-0.5 flex items-center justify-between gap-2">
-          <div class="truncate">
-            <h4 class="text-xs font-medium text-slate-800 truncate">Classified slab #${card.id}</h4>
-          </div>
-          <div class="text-right flex-shrink-0">
-            <span class="text-xs font-mono font-medium text-slate-900 tabular-nums">${formatINR(cardPrice)}</span>
-          </div>
-        </div>
-      </div>`;
-    }
-
-    const justRevealed = justRevealedAsciiId === card.id;
     return `
-    <div class="holo-card-container col-span-1 relative group flex flex-col ${justRevealed ? 'ascii-revealed-anim' : ''}">
-      ${isAsciiSpecial ? `
-      <button onclick="veilAsciiCard(${card.id}, event)" class="absolute top-2 left-2 z-20 px-2 py-0.5 rounded-md bg-slate-900/85 hover:bg-slate-900 text-sky-300 text-[10px] font-mono border border-slate-700 transition-colors" title="Hide behind ASCII cover">
-        ASCII
-      </button>` : ''}
+    <div class="holo-card-container col-span-1 relative group flex flex-col">
       <div onclick="openCardInspectModal(${card.id})" class="holo-card pure-card-slab group" data-card-id="${card.id}">
         <div class="holo-card-glare"></div>
         <img src="${normalizeCardImage(card.image)}" alt="${card.title}" class="w-full h-full object-cover" referrerpolicy="no-referrer" onerror="this.onerror=null; this.src='uploads/card_1791720108934_dbyhqy.jpg';" />
