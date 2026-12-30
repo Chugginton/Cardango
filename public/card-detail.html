@@ -7,28 +7,28 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="styles.css">
 </head>
-<body class="bg-[#f0f9ff] text-slate-900 antialiased">
+<body class="bg-[#f5f7fa] text-slate-900 antialiased">
 
   <!-- UNIFIED RESPONSIVE NAVBAR -->
-  <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-sky-200 shadow-sm">
+  <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
     <div class="w-full px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
       
       <!-- Logo at Left (only logo icon on phone, title on desktop) -->
       <a href="index.html" class="flex items-center gap-2 flex-shrink-0" title="CARDANGO">
-        <img src="https://i.pinimg.com/1200x/da/6f/2c/da6f2c6782704e4120fc689f5da89482.jpg" alt="CARDANGO Logo" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full object-cover shadow-sm border border-sky-400" />
-        <span class="hidden md:inline font-extrabold text-lg text-slate-900 tracking-tight">CARD<span class="text-sky-600">ANGO</span></span>
+        <img src="https://i.pinimg.com/1200x/da/6f/2c/da6f2c6782704e4120fc689f5da89482.jpg" alt="CARDANGO" class="w-8 h-8 rounded-full object-cover border border-slate-200" />
+        <span class="hidden md:inline font-semibold text-base text-slate-900 tracking-tight">CARD<span class="text-sky-600">ANGO</span></span>
       </a>
 
       <!-- Desktop Navigation Links -->
-      <nav class="hidden md:flex items-center gap-6 text-xs font-bold text-slate-600">
-        <a href="index.html" class="hover:text-sky-600 transition-colors py-1">Home</a>
-        <a href="marketplace.html" class="hover:text-sky-600 transition-colors py-1">Catalog</a>
-        <a href="trade.html" class="hover:text-sky-600 transition-colors py-1">P2P Trade</a>
-        <a href="collection.html" class="hover:text-sky-600 transition-colors py-1 flex items-center gap-1.5">
-          <span>Your Collection</span>
-          <span id="collectionNavBadge" class="hidden px-1.5 py-0.2 bg-amber-500 text-white text-[10px] font-black rounded-full">0</span>
+      <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
+        <a href="index.html" class="hover:text-slate-900 transition-colors py-1">Home</a>
+        <a href="marketplace.html" class="hover:text-slate-900 transition-colors py-1">Catalog</a>
+        <a href="trade.html" class="hover:text-slate-900 transition-colors py-1">Trade</a>
+        <a href="collection.html" class="hover:text-slate-900 transition-colors py-1 flex items-center gap-1.5">
+          <span>Collection</span>
+          <span id="collectionNavBadge" class="hidden px-1.5 py-0.5 bg-slate-100 text-slate-700 text-[11px] font-mono font-medium rounded-md tabular-nums">0</span>
         </a>
-        <a href="upload.html" class="hover:text-sky-600 transition-colors py-1">Mint Card</a>
+        <a href="upload.html" class="hover:text-slate-900 transition-colors py-1">Upload card</a>
       </nav>
 
       <!-- Right Side Group: Cart + Dropdown + Sign In Badge -->

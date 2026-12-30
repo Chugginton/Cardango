@@ -7,23 +7,23 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="styles.css">
 </head>
-<body class="bg-[#f0f9ff] text-slate-900 antialiased min-h-screen flex flex-col justify-between">
+<body class="bg-[#f5f7fa] text-slate-900 antialiased min-h-screen flex flex-col justify-between">
 
   <!-- UNIFIED NAVBAR -->
-  <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-sky-200 shadow-sm">
+  <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
     <div class="w-full px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
       <a href="index.html" class="flex items-center gap-2 flex-shrink-0" title="CARDANGO">
-        <img src="https://i.pinimg.com/1200x/da/6f/2c/da6f2c6782704e4120fc689f5da89482.jpg" alt="CARDANGO Logo" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full object-cover shadow-sm border border-sky-400" />
-        <span class="hidden md:inline font-extrabold text-lg text-slate-900 tracking-tight">CARD<span class="text-sky-600">ANGO</span></span>
+        <img src="https://i.pinimg.com/1200x/da/6f/2c/da6f2c6782704e4120fc689f5da89482.jpg" alt="CARDANGO" class="w-8 h-8 rounded-full object-cover border border-slate-200" />
+        <span class="hidden md:inline font-semibold text-base text-slate-900 tracking-tight">CARD<span class="text-sky-600">ANGO</span></span>
       </a>
 
-      <nav class="hidden md:flex items-center gap-6 text-xs font-bold text-slate-600">
-        <a href="index.html" class="hover:text-sky-600 transition-colors py-1">Home</a>
-        <a href="marketplace.html" class="hover:text-sky-600 transition-colors py-1">Catalog</a>
-        <a href="trade.html" class="hover:text-sky-600 transition-colors py-1">P2P Trade</a>
-        <a href="collection.html" class="hover:text-sky-600 transition-colors py-1">Your Collection</a>
-        <a href="upload.html" class="hover:text-sky-600 transition-colors py-1">Mint Card</a>
-        <a href="admin.html" class="text-sky-600 font-extrabold border-b-2 border-sky-600 py-1">Admin Console</a>
+      <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
+        <a href="index.html" class="hover:text-slate-900 transition-colors py-1">Home</a>
+        <a href="marketplace.html" class="hover:text-slate-900 transition-colors py-1">Catalog</a>
+        <a href="trade.html" class="hover:text-slate-900 transition-colors py-1">Trade</a>
+        <a href="collection.html" class="hover:text-slate-900 transition-colors py-1">Collection</a>
+        <a href="upload.html" class="hover:text-slate-900 transition-colors py-1">Upload card</a>
+        <a href="admin.html" class="text-sky-600 font-semibold border-b-2 border-sky-600 py-1">Admin</a>
       </nav>
 
       <div class="flex items-center gap-2 ml-auto">
@@ -32,64 +32,65 @@
     </div>
   </header>
 
-  <main class="flex-1 py-7 px-4 sm:px-6 lg:px-8 max-w-6xl w-full mx-auto space-y-5">
+  <main class="flex-1 py-8 px-4 sm:px-6 lg:px-8 max-w-6xl w-full mx-auto space-y-6">
 
     <!-- Clean Admin Header -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
       <div>
         <div class="flex items-center gap-2 mb-1">
-          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-sky-100 text-sky-800 text-[10px] font-black rounded-full uppercase tracking-wider">Admin Console</span>
-          <span id="statPgSummary" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap">Checking DB...</span>
+          <h1 class="text-2xl font-semibold text-slate-900 tracking-tight">Admin Console</h1>
+          <span id="statPgSummary" class="text-xs font-mono px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap">Checking database</span>
         </div>
-        <h1 class="text-2xl font-black text-slate-900 tracking-tight">CARDANGO Moderation</h1>
-        <p class="text-xs text-slate-500 mt-0.5">Review card submissions, deletion requests, and active P2P trades.</p>
+        <p class="text-xs text-slate-500">Review card submissions, deletion requests, and active trades</p>
       </div>
       <div class="flex items-center gap-2 flex-shrink-0">
-        <button type="button" onclick="refreshAdminConsole()" class="inline-flex items-center gap-1.5 whitespace-nowrap px-3.5 py-2 bg-white hover:bg-sky-50 border border-slate-200 text-slate-700 rounded-xl text-xs font-bold shadow-sm transition-all">
-          <span>↻</span>
+        <button type="button" onclick="refreshAdminConsole()" class="inline-flex items-center gap-1.5 whitespace-nowrap px-3.5 py-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 rounded-lg text-xs font-medium transition-colors">
+          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
           <span>Refresh</span>
         </button>
-        <button type="button" id="adminLockBtn" onclick="lockAdminSession()" class="hidden inline-flex items-center gap-1.5 whitespace-nowrap px-3.5 py-2 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 rounded-xl text-xs font-bold shadow-sm transition-all">
-          <span>🔒</span>
+        <button type="button" id="adminLockBtn" onclick="lockAdminSession()" class="hidden inline-flex items-center gap-1.5 whitespace-nowrap px-3.5 py-2 bg-white hover:bg-rose-50 border border-slate-200 text-rose-700 rounded-lg text-xs font-medium transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
           <span>Lock</span>
         </button>
       </div>
     </div>
 
     <!-- Admin Auth Gate -->
-    <section id="adminAuthGate" class="hidden bg-white rounded-3xl p-6 sm:p-8 border border-sky-200 shadow-sm max-w-xl mx-auto space-y-5">
+    <section id="adminAuthGate" class="hidden bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm max-w-lg mx-auto space-y-5">
       <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-2xl bg-sky-100 text-sky-700 flex items-center justify-center text-xl">🛡️</div>
+        <div class="w-10 h-10 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+        </div>
         <div>
-          <h2 class="text-lg font-black text-slate-900">Sign In as CARDANGO Admin</h2>
-          <p class="text-xs text-slate-500">Accessible on Render &amp; localhost. Only you can publish uploads or delete items.</p>
+          <h2 class="text-base font-semibold text-slate-900">Admin verification</h2>
+          <p class="text-xs text-slate-500">Sign in to review uploads and manage published cards</p>
         </div>
       </div>
 
       <!-- Sign in with Admin Email Account -->
-      <div class="p-4 rounded-2xl bg-sky-50 border border-sky-200 space-y-2.5">
-        <div class="text-xs font-black text-sky-950">Option 1 — Sign In with Your Admin Account</div>
-        <p class="text-[11px] text-sky-800">Sign in using your configured Admin email (<span id="hintAdminEmail" class="font-bold">admin</span>) on Render or localhost to automatically unlock Admin access.</p>
-        <button onclick="openAuthModal('login', 'Sign in with your Admin email to unlock the Admin Console')" class="w-full py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-black text-xs rounded-xl shadow-md transition-all">
-          Sign In with Collector Vault Account
+      <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+        <div class="text-xs font-semibold text-slate-900">Admin account</div>
+        <p class="text-xs text-slate-600">Sign in with <span id="hintAdminEmail" class="font-mono font-medium">admin</span> to unlock admin access.</p>
+        <button onclick="openAuthModal('login', 'Sign in with your Admin email to open the Admin Console')" class="w-full py-2.5 bg-slate-900 hover:bg-sky-600 text-white font-medium text-xs rounded-lg transition-colors">
+          Sign in with account
         </button>
       </div>
 
       <!-- 1-click Local Laptop Claim (localhost only) -->
-      <div id="localLaptopClaimBox" class="hidden p-4 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-2.5">
-        <div class="text-xs font-bold text-emerald-900">Option 2 — Local Machine Detected (127.0.0.1)</div>
-        <p class="text-[11px] text-emerald-700">Running locally on your laptop. Unlock Admin access in 1 click.</p>
-        <button onclick="claimLocalLaptopAdmin()" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs rounded-xl shadow-md transition-all">
-          ⚡ Unlock This Laptop as Admin
+      <div id="localLaptopClaimBox" class="hidden p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-2.5">
+        <div class="text-xs font-semibold text-emerald-900">Local host detected</div>
+        <p class="text-xs text-emerald-700">Authorize this local machine directly.</p>
+        <button onclick="claimLocalLaptopAdmin()" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs rounded-lg transition-colors">
+          Unlock local session
         </button>
       </div>
 
       <!-- Key Login (Render / any browser) -->
-      <form onsubmit="loginWithAdminKey(event)" class="space-y-2.5 pt-2 border-t border-slate-100">
-        <label class="block text-xs font-black uppercase tracking-wider text-slate-700">Option 3 — Enter Admin Key (from .env / Render)</label>
-        <input type="password" id="adminKeyInput" placeholder="Paste ADMIN_KEY..." required class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:border-sky-500" />
-        <button type="submit" class="w-full py-2.5 bg-slate-900 hover:bg-sky-600 text-white font-black text-xs rounded-xl shadow-md transition-all">
-          Verify Admin Key
+      <form onsubmit="loginWithAdminKey(event)" class="space-y-2.5 pt-2 border-t border-slate-200">
+        <label for="adminKeyInput" class="block text-xs font-medium text-slate-700">Admin key</label>
+        <input type="password" id="adminKeyInput" placeholder="Enter admin key" required class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:border-sky-600" />
+        <button type="submit" class="w-full py-2.5 bg-slate-900 hover:bg-sky-600 text-white font-medium text-xs rounded-lg transition-colors">
+          Verify key
         </button>
       </form>
     </section>
@@ -98,69 +99,69 @@
     <div id="adminDashboard" class="hidden space-y-5">
 
       <!-- Clean Metrics Row -->
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm">
-          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Session</div>
-          <div id="adminBadgeLabel" class="text-sm font-black text-emerald-600 mt-1 truncate">✓ Authorized Admin</div>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-4 rounded-xl border border-slate-200">
+          <div class="text-xs font-medium text-slate-500">Session</div>
+          <div id="adminBadgeLabel" class="text-sm font-semibold text-emerald-700 mt-1.5 truncate">Authorized</div>
         </div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm">
-          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Pending Uploads</div>
-          <div id="statPendingUploads" class="text-2xl font-black text-sky-600 mt-0.5">0</div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200">
+          <div class="text-xs font-medium text-slate-500">Pending uploads</div>
+          <div id="statPendingUploads" class="text-2xl font-medium text-slate-900 mt-1 tabular-nums">0</div>
         </div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm">
-          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Pending Deletions</div>
-          <div id="statPendingDeletions" class="text-2xl font-black text-rose-600 mt-0.5">0</div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200">
+          <div class="text-xs font-medium text-slate-500">Pending deletions</div>
+          <div id="statPendingDeletions" class="text-2xl font-medium text-slate-900 mt-1 tabular-nums">0</div>
         </div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm">
-          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Live Trades</div>
-          <div id="statTotalTrades" class="text-2xl font-black text-emerald-600 mt-0.5">0</div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200">
+          <div class="text-xs font-medium text-slate-500">Live trades</div>
+          <div id="statTotalTrades" class="text-2xl font-medium text-slate-900 mt-1 tabular-nums">0</div>
         </div>
       </div>
 
       <!-- Compact Expandable DB Diagnostics -->
-      <details id="dbDiagnosticsDetails" class="bg-white rounded-2xl px-4 py-3 border border-slate-200/90 shadow-sm">
-        <summary class="cursor-pointer list-none flex items-center justify-between text-xs font-bold text-slate-600 select-none">
-          <span>Supabase Database Health <span class="text-slate-400 font-medium">(click to inspect tables)</span></span>
-          <span class="text-[11px] text-sky-600 font-extrabold">Details ▾</span>
+      <details id="dbDiagnosticsDetails" class="bg-white rounded-xl px-4 py-3 border border-slate-200">
+        <summary class="cursor-pointer list-none flex items-center justify-between text-xs font-medium text-slate-600 select-none">
+          <span>Database tables <span class="text-slate-400">health check</span></span>
+          <span class="text-xs text-sky-600 font-medium">Details</span>
         </summary>
-        <div id="statSupabaseHealth" class="flex flex-wrap gap-2 text-[11px] font-bold pt-3 mt-3 border-t border-slate-100"></div>
+        <div id="statSupabaseHealth" class="flex flex-wrap gap-2 text-xs font-mono pt-3 mt-3 border-t border-slate-100"></div>
       </details>
 
       <!-- Pending Uploads Section -->
-      <section class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-sm space-y-4">
+      <section class="bg-white rounded-2xl p-5 border border-slate-200 space-y-4">
         <div class="border-b border-slate-100 pb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm font-black text-slate-900">📥 Pending Card Uploads</h2>
-            <p class="text-[11px] text-slate-500">New submissions stay hidden from the catalog until accepted.</p>
+            <h2 class="text-sm font-semibold text-slate-900">Pending card uploads</h2>
+            <p class="text-xs text-slate-500">New submissions remain queued until approved</p>
           </div>
-          <button type="button" id="dedupeUploadsBtn" onclick="deduplicatePendingUploads()" class="hidden whitespace-nowrap px-3.5 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 rounded-xl text-xs font-black transition-all shadow-sm">
-            🧹 Remove Duplicate Pending
+          <button type="button" id="dedupeUploadsBtn" onclick="deduplicatePendingUploads()" class="hidden whitespace-nowrap px-3.5 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-lg text-xs font-medium transition-colors">
+            Remove duplicate pending
           </button>
         </div>
         <div id="pendingUploadsList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
       </section>
 
       <!-- Pending Deletions Section -->
-      <section class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-sm space-y-4">
+      <section class="bg-white rounded-2xl p-5 border border-slate-200 space-y-4">
         <div class="border-b border-slate-100 pb-3">
-          <h2 class="text-sm font-black text-slate-900">🗑️ Pending Deletion Requests</h2>
-          <p class="text-[11px] text-slate-500">Cards remain published until you approve deletion here.</p>
+          <h2 class="text-sm font-semibold text-slate-900">Pending deletion requests</h2>
+          <p class="text-xs text-slate-500">Cards stay published until deletion is approved here</p>
         </div>
         <div id="pendingDeletionsList" class="space-y-3"></div>
       </section>
 
       <!-- Live Trades Monitor -->
-      <section class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-sm space-y-4">
+      <section class="bg-white rounded-2xl p-5 border border-slate-200 space-y-4">
         <div class="border-b border-slate-100 pb-3">
-          <h2 class="text-sm font-black text-slate-900">⚔️ Live Trades</h2>
-          <p class="text-[11px] text-slate-500">Recent collector trade proposals and confirmations.</p>
+          <h2 class="text-sm font-semibold text-slate-900">Live trades</h2>
+          <p class="text-xs text-slate-500">Recent collector swap proposals and confirmations</p>
         </div>
         <div id="liveTradesMonitorList" class="space-y-2.5 text-xs"></div>
       </section>
 
       <!-- Recent History -->
-      <section class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-sm space-y-3">
-        <h2 class="text-sm font-black text-slate-900">📜 Recent Activity</h2>
+      <section class="bg-white rounded-2xl p-5 border border-slate-200 space-y-3">
+        <h2 class="text-sm font-semibold text-slate-900">Recent activity</h2>
         <div id="moderationHistoryList" class="space-y-2 text-xs"></div>
       </section>
 
@@ -213,10 +214,10 @@
           const tableEntries = Object.entries(status.supabase.tables);
           const okCount = tableEntries.filter(([, info]) => info.ok).length;
           const allOk = okCount === tableEntries.length;
-          sumEl.textContent = allOk ? `● DB Connected (${okCount}/${tableEntries.length})` : `⚠️ ${tableEntries.length - okCount} DB table issue(s)`;
+          sumEl.textContent = allOk ? `DB connected (${okCount}/${tableEntries.length})` : `${tableEntries.length - okCount} table issue(s)`;
           sumEl.className = allOk
-            ? 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap'
-            : 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap';
+            ? 'text-xs font-mono px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap'
+            : 'text-xs font-mono px-2.5 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap';
 
           const detailsEl = document.getElementById('dbDiagnosticsDetails');
           if (detailsEl && !allOk) detailsEl.open = true;
@@ -303,7 +304,7 @@
             else seen.add(k);
           }
           if (dupes > 0) {
-            dedupeBtn.textContent = `🧹 Remove ${dupes} Duplicate${dupes === 1 ? '' : 's'}`;
+            dedupeBtn.textContent = `Remove ${dupes} duplicate${dupes === 1 ? '' : 's'}`;
             dedupeBtn.classList.remove('hidden');
           } else {
             dedupeBtn.classList.add('hidden');
